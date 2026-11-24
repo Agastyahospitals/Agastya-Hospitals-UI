@@ -24,25 +24,88 @@ services:
         name: X-Content-Type-Options
         value: nosniff
     routes:
-      - type: rewrite
-        source: /specialties/:slug
-        destination: /specialties/:slug/index.html
+      # Dynamic SSG routes — serve per-slug pre-rendered HTML
       - type: rewrite
         source: /specialty/:slug
         destination: /specialty/:slug/index.html
       - type: rewrite
-        source: /doctors/:slug
-        destination: /doctors/:slug/index.html
+        source: /specialties/:slug
+        destination: /specialties/:slug/index.html
       - type: rewrite
         source: /doctor/:slug
         destination: /doctor/:slug/index.html
       - type: rewrite
-        source: /blogs/:slug
-        destination: /blogs/:slug/index.html
+        source: /doctors/:slug
+        destination: /doctors/:slug/index.html
       - type: rewrite
         source: /blog/:slug
         destination: /blog/:slug/index.html
       - type: rewrite
-        source: /:page
-        destination: /:page/index.html
+        source: /blogs/:slug
+        destination: /blogs/:slug/index.html
+      # Static SSG routes — serve pre-rendered HTML
+      - type: rewrite
+        source: /about
+        destination: /about/index.html
+      - type: rewrite
+        source: /specialties
+        destination: /specialties/index.html
+      - type: rewrite
+        source: /find-doctor
+        destination: /find-doctor/index.html
+      - type: rewrite
+        source: /patient
+        destination: /patient/index.html
+      - type: rewrite
+        source: /blog
+        destination: /blog/index.html
+      - type: rewrite
+        source: /health-packages
+        destination: /health-packages/index.html
+      - type: rewrite
+        source: /careers
+        destination: /careers/index.html
+      - type: rewrite
+        source: /book-appointment
+        destination: /book-appointment/index.html
+      - type: rewrite
+        source: /patient-care
+        destination: /patient-care/index.html
+      - type: rewrite
+        source: /news-and-updates
+        destination: /news-and-updates/index.html
+      - type: rewrite
+        source: /contact-us
+        destination: /contact-us/index.html
+      - type: rewrite
+        source: /privacy-policy
+        destination: /privacy-policy/index.html
+      - type: rewrite
+        source: /terms-and-conditions
+        destination: /terms-and-conditions/index.html
+      - type: rewrite
+        source: /free-second-opinion
+        destination: /free-second-opinion/index.html
+      - type: rewrite
+        source: /medical-reports
+        destination: /medical-reports/index.html
+      - type: rewrite
+        source: /leadership-team
+        destination: /leadership-team/index.html
+      - type: rewrite
+        source: /achievements
+        destination: /achievements/index.html
+      - type: rewrite
+        source: /awards-recognition
+        destination: /awards-recognition/index.html
+      - type: rewrite
+        source: /international-patient
+        destination: /international-patient/index.html
+      - type: rewrite
+        source: /gallery
+        destination: /gallery/index.html
+      # Fallback: unknown routes → SPA root (React handles 404 via NotFound component)
+      - type: rewrite
+        source: /*
+        destination: /index.html
 

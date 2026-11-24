@@ -1,1 +1,37 @@
-/* /404.html 404
+# Render Static Site Redirects
+# Rules are processed top to bottom; first match wins.
+# Render serves dist/<path>/index.html natively for clean URLs — these rules
+# only apply when no matching file is found in dist/.
+
+# Dynamic routes: serve pre-rendered SSG HTML
+/specialty/:slug    /specialty/:slug/index.html   200
+/specialties/:slug  /specialties/:slug/index.html 200
+/doctor/:slug       /doctor/:slug/index.html       200
+/doctors/:slug      /doctors/:slug/index.html      200
+/blog/:slug         /blog/:slug/index.html          200
+/blogs/:slug        /blogs/:slug/index.html         200
+
+# Static routes: serve pre-rendered SSG HTML
+/about              /about/index.html              200
+/specialties        /specialties/index.html        200
+/find-doctor        /find-doctor/index.html        200
+/patient            /patient/index.html            200
+/blog               /blog/index.html               200
+/health-packages    /health-packages/index.html    200
+/careers            /careers/index.html            200
+/book-appointment   /book-appointment/index.html   200
+/patient-care       /patient-care/index.html       200
+/news-and-updates   /news-and-updates/index.html   200
+/contact-us         /contact-us/index.html         200
+/privacy-policy     /privacy-policy/index.html     200
+/terms-and-conditions /terms-and-conditions/index.html 200
+/free-second-opinion  /free-second-opinion/index.html  200
+/medical-reports    /medical-reports/index.html    200
+/leadership-team    /leadership-team/index.html    200
+/achievements       /achievements/index.html       200
+/awards-recognition /awards-recognition/index.html 200
+/international-patient /international-patient/index.html 200
+/gallery            /gallery/index.html            200
+
+# Fallback: unknown paths → 404
+/*                  /404.html                      404
