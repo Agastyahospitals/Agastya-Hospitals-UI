@@ -4,15 +4,18 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Select from "react-select";
 import { setBreadcrumb } from "../slices/breadcrumbSlice";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import SEO from "../components/SEO";
 
 const FindDoctor = () => {
-  const [doctors, setDoctors] = useState([]);
+  const storeDoctors = useSelector((state) => state.doctors?.data);
+  const storeSpecialties = useSelector((state) => state.specialties?.specialties?.data);
+
+  const [doctors, setDoctors] = useState(Array.isArray(storeDoctors) ? storeDoctors : []);
   const [isLoading, setIsLoading] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [selectedSpecialty, setSelectedSpecialty] = useState("");
-  const [specialties, setSpecialties] = useState([]);
+  const [specialties, setSpecialties] = useState(Array.isArray(storeSpecialties) ? storeSpecialties : []);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -42,8 +45,8 @@ const FindDoctor = () => {
   useEffect(() => {
     if (hasFetched.current) return;
     hasFetched.current = true;
-    fetchDoctors();
-    fetchSpecialties();
+    if (!doctors.length) fetchDoctors();
+    if (!specialties.length) fetchSpecialties();
   }, []);
 
   const specialtyOptions = specialties.map((s) => ({

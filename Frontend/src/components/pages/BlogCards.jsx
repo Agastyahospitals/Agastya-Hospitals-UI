@@ -23,10 +23,10 @@ const BlogCards = ({ limit }) => {
 
   const hasFetched = useRef(false);
   useEffect(() => {
-    if (hasFetched.current) return;
+    if (hasFetched.current || blogs?.length) return;
     hasFetched.current = true;
     dispatch(fetchBlogs());
-  }, [dispatch]);
+  }, [dispatch, blogs?.length]);
 
   const gotoBlogDetails = (slug) => {
     dispatch(setBreadcrumb(["Home", "Blog"]));

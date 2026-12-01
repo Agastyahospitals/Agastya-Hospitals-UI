@@ -18,10 +18,10 @@ const SpecialtiesSection = () => {
 
   const hasFetched = useRef(false);
   useEffect(() => {
-    if (hasFetched.current) return;
+    if (hasFetched.current || specialties?.data?.length) return;
     hasFetched.current = true;
     dispatch(fetchSpecialties());
-  }, [dispatch]);
+  }, [dispatch, specialties?.data?.length]);
 
   const handleDotClick = (index) => {
     if (scrollRef.current) {
@@ -71,7 +71,7 @@ const SpecialtiesSection = () => {
           ) : (
             sortedData?.map((specialty) => (
               <div
-                key={specialty.specialtyID}
+                key={specialty._id || specialty.specialityID || specialty.specialtyID}
                 className={`specialty-card-home col-md-4 ${
                   specialty.active
                     ? "bg-white text-gray-700 border-gray-200 hover:border-hospital-blue"

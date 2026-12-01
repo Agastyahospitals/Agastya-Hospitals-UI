@@ -121,6 +121,9 @@ const Home = () => {
         canonical="/"
         jsonLd={[hospitalJsonLd, faqJsonLd]}
       />
+      <h1 className="visually-hidden">
+        Agastya Hospitals - Best Super Specialty Hospital in LB Nagar, Hyderabad
+      </h1>
       <HeroSection />
       <SpecialtiesSection />
       <TechnologySection />
@@ -134,4 +137,4 @@ const Home = () => {
   )
 }
 
-export default Home 
+export default Home 

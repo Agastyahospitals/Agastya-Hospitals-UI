@@ -9,14 +9,16 @@ import { fetchBlogs } from "../slices/blogSlice";
 import { setBreadcrumb, setTitle } from "../slices/breadcrumbSlice";
 
 const BlogDetails = () => {
-  const [blogData, setBlogData] = useState(null);
   const { urlSlug: urlSlug } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { data: blogs } = useSelector((state) => {
-    console.log(state);
     return state.blogs.blogs;
   });
+  const initialBlog = Array.isArray(blogs)
+    ? blogs.find((b) => b.url === urlSlug) || null
+    : null;
+  const [blogData, setBlogData] = useState(initialBlog);
 
   const matchedBlog = () => {
     let title;
@@ -41,9 +43,18 @@ const BlogDetails = () => {
   };
 
   useEffect(() => {
+    const matched = Array.isArray(blogs)
+      ? blogs.find((b) => b.url === urlSlug) || null
+      : null;
+    if (matched && matched.blogContent) {
+      setBlogData(matched);
+      return;
+    }
     setBlogData(null);
     fetchBlogsData();
-    dispatch(fetchBlogs());
+    if (!blogs?.length) {
+      dispatch(fetchBlogs());
+    }
   }, [urlSlug]);
 
   // Update breadcrumb and title once blog data is loaded
@@ -201,7 +212,7 @@ const BlogDetails = () => {
             <div className="rounded-5 bg-light p-4 mx-2 mt-5">
               <h2 className="f-30 f-w-700 mb-3">Tags</h2>
               <p>
-                {blogData.tags.map((tag, index) => (
+                {blogData.tags?.map((tag, index) => (
                   <span key={index} className="f-14">
                     {tag}
                     {blogData.tags.length === index + 1 ? " " : ", "}

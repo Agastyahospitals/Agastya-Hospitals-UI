@@ -8,15 +8,56 @@ import EnquiryForm from "./EnquiryForm";
 import { setBreadcrumb } from "../slices/breadcrumbSlice";
 import SEO from "../components/SEO";
 
+const normalizeSpecialtySlug = (str) =>
+  (str || "")
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^\w]/g, "");
+
+const resolveSpecialtyFromStore = (slug, allSpecs, allDocs) => {
+  if (!slug || !Array.isArray(allSpecs) || allSpecs.length === 0) {
+    return { specialty: undefined, doctors: [] };
+  }
+  const cleanSlug = normalizeSpecialtySlug(slug);
+  const matched = allSpecs.find((s) => {
+    const specName = normalizeSpecialtySlug(s.specialityName);
+    const specSlug = normalizeSpecialtySlug(s.urlSlug);
+    return (
+      specName === cleanSlug ||
+      specSlug === cleanSlug ||
+      (specSlug && cleanSlug.startsWith(specSlug)) ||
+      (cleanSlug && specSlug.startsWith(cleanSlug)) ||
+      (specName && cleanSlug.startsWith(specName))
+    );
+  });
+  if (!matched) return { specialty: undefined, doctors: [] };
+  const matchedDoctors =
+    Array.isArray(matched.doctor) && Array.isArray(allDocs)
+      ? matched.doctor
+          .map((docId) => allDocs.find((d) => d.doctorID === docId))
+          .filter(Boolean)
+      : [];
+  return { specialty: matched, doctors: matchedDoctors };
+};
+
 const SpecialtyDetails = () => {
   const location = useLocation();
-  const [specialties, setSpecialties] = useState();
-  const [doctorData, setDoctorData] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [isDescExpanded, setIsDescExpanded] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { specialty: specialityName } = useParams();
+  const storeSpecialties = useSelector((state) => state.specialties?.specialties?.data);
+  const storeDoctors = useSelector((state) => state.doctors?.data);
+
+  const initialResolved = resolveSpecialtyFromStore(
+    specialityName,
+    storeSpecialties,
+    storeDoctors
+  );
+
+  const [specialties, setSpecialties] = useState(initialResolved.specialty);
+  const [doctorData, setDoctorData] = useState(initialResolved.doctors);
+  const [loading, setLoading] = useState(false);
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
 
   const formatSpecialtyTitle = () => {
     if (specialties?.specialityName) {
@@ -94,9 +135,18 @@ const SpecialtyDetails = () => {
   };
   const hasFetched = useRef(false);
   useEffect(() => {
-    // if (hasFetched.current) return;
-    // hasFetched.current = true;
     setIsDescExpanded(false);
+    const resolved = resolveSpecialtyFromStore(
+      specialityName,
+      storeSpecialties,
+      storeDoctors
+    );
+    if (resolved.specialty && resolved.specialty.pageDescription) {
+      setSpecialties(resolved.specialty);
+      setDoctorData(resolved.doctors);
+      dispatch(setBreadcrumb(["Home", resolved.specialty.specialityName]));
+      return;
+    }
     fetchSpecialties();
     dispatch(setBreadcrumb(["Home", formatSpecialtyTitle()]));
   }, [specialityName]);
@@ -157,6 +207,46 @@ const SpecialtyDetails = () => {
 
   // Truncate HTML to maxChars visible characters, preserving tag structure
   const truncateHtml = (html, maxChars) => {
+    if (typeof document === "undefined") {
+      const plainText = String(html || "").replace(/<[^>]*>/g, "");
+      if (plainText.length <= maxChars) return { html, isTruncated: false };
+      let charCount = 0;
+      let out = "";
+      const tagStack = [];
+      const voidTags = new Set(["br", "hr", "img", "input", "meta", "link"]);
+      const tokens = String(html || "").match(/<[^>]+>|[^<]+/g) || [];
+      for (const tok of tokens) {
+        if (tok.startsWith("<")) {
+          if (tok.startsWith("</")) {
+            const name = tok.slice(2, -1).trim().toLowerCase();
+            out += tok;
+            const idx = tagStack.lastIndexOf(name);
+            if (idx !== -1) tagStack.splice(idx, 1);
+          } else {
+            out += tok;
+            const m = tok.match(/^<([a-zA-Z0-9]+)/);
+            const name = m ? m[1].toLowerCase() : "";
+            if (name && !voidTags.has(name) && !tok.endsWith("/>")) {
+              tagStack.push(name);
+            }
+          }
+        } else {
+          const remaining = maxChars - charCount;
+          if (remaining <= 0) break;
+          if (tok.length > remaining) {
+            out += tok.slice(0, remaining);
+            charCount = maxChars;
+            break;
+          }
+          out += tok;
+          charCount += tok.length;
+        }
+      }
+      for (let i = tagStack.length - 1; i >= 0; i--) {
+        out += `</${tagStack[i]}>`;
+      }
+      return { html: out, isTruncated: true };
+    }
     const tmp = document.createElement("div");
     tmp.innerHTML = html;
     const plainText = tmp.textContent || tmp.innerText || "";

@@ -24,10 +24,10 @@ const HealthPackagesCards = () => {
 
   const hasFetched = useRef(false);
   useEffect(() => {
-    if (hasFetched.current) return;
+    if (hasFetched.current || packages?.packages?.length) return;
     hasFetched.current = true;
     dispatch(fetchHealthPackages());
-  }, [dispatch]);
+  }, [dispatch, packages?.packages?.length]);
 
   function getOriginalPrice(packageData) {
     let originalPrice = 0;

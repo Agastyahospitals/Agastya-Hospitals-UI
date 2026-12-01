@@ -5,14 +5,22 @@ import healthPackagesReducer from "./slices/healthPackages";
 import specialtyReducer from "./slices/specialtySlice";
 import breadcrumbReducer from "./slices/breadcrumbSlice";
 
-const store = configureStore({
-  reducer: {
-    doctors: doctorReducer,
-    blogs: blogReducer,
-    healthPackages: healthPackagesReducer,
-    specialties: specialtyReducer,
-    breadcrumb: breadcrumbReducer,
-  },
-});
+export function createAppStore(preloadedState) {
+  return configureStore({
+    reducer: {
+      doctors: doctorReducer,
+      blogs: blogReducer,
+      healthPackages: healthPackagesReducer,
+      specialties: specialtyReducer,
+      breadcrumb: breadcrumbReducer,
+    },
+    preloadedState,
+  });
+}
+
+const preloadedState =
+  typeof window !== "undefined" ? window.__PRELOADED_STATE__ : undefined;
+
+const store = createAppStore(preloadedState);
 
 export default store;

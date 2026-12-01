@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { fetchSpecialties } from "../slices/specialtySlice";
@@ -8,42 +8,12 @@ import { setBreadcrumb } from "../slices/breadcrumbSlice";
 import { Carousel } from "react-bootstrap";
 
 const DoctorsSection = () => {
-  const [activeIndex, setActiveIndex] = useState();
-  const [doctorList, setDoctorList] = useState([]);
-  const [carouselIndex, setCarouselIndex] = useState(0);
-  const [itemsPerSlide, setItemsPerSlide] = useState(3);
-  const [slides, setSlides] = useState([]);
-
   const dispatch = useDispatch();
-
-  useEffect(() => {
-    const handleResize = () => {
-      setItemsPerSlide(window.innerWidth >= 992 ? 3 : 1);
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    if (doctorList.length > 0) {
-      const newSlides = [];
-      for (let i = 0; i < doctorList.length; i += itemsPerSlide) {
-        newSlides.push(doctorList.slice(i, i + itemsPerSlide));
-      }
-      setSlides(newSlides);
-      setCarouselIndex(0);
-    }
-  }, [doctorList, itemsPerSlide]);
   const navigate = useNavigate();
   const { specialties, loading: isLoading } = useSelector(
     (state) => state.specialties
   );
-
-  useEffect(() => {
-    dispatch(fetchSpecialties());
-  }, [dispatch]);
+  const allStoreDoctors = useSelector((state) => state.doctors?.data || []);
 
   const sortedData = Array.isArray(specialties?.data)
     ? [...specialties?.data].sort(
@@ -60,8 +30,53 @@ const DoctorsSection = () => {
       };
     });
 
+  const getInitialDoctorsForFirstSpecialty = () => {
+    const firstSpec = sortedData.find((s) => s.doctor?.length > 0);
+    if (!firstSpec || !Array.isArray(allStoreDoctors) || allStoreDoctors.length === 0) {
+      return [];
+    }
+    const validIds = firstSpec.doctor.filter((docId, index) => docId && firstSpec.doctorNames?.[index]);
+    return validIds
+      .map((docId) => allStoreDoctors.find((d) => d.doctorID === docId))
+      .filter(Boolean);
+  };
+
+  const [activeIndex, setActiveIndex] = useState(() => specialtiesData[0]?.specialityID);
+  const [doctorList, setDoctorList] = useState(() => getInitialDoctorsForFirstSpecialty());
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [itemsPerSlide, setItemsPerSlide] = useState(3);
+
   useEffect(() => {
-    if (specialtiesData?.length > 0) {
+    const handleResize = () => {
+      setItemsPerSlide(window.innerWidth >= 992 ? 3 : 1);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const slides = useMemo(() => {
+    if (doctorList.length === 0) return [];
+    const newSlides = [];
+    for (let i = 0; i < doctorList.length; i += itemsPerSlide) {
+      newSlides.push(doctorList.slice(i, i + itemsPerSlide));
+    }
+    return newSlides;
+  }, [doctorList, itemsPerSlide]);
+
+  useEffect(() => {
+    setCarouselIndex(0);
+  }, [doctorList, itemsPerSlide]);
+
+  useEffect(() => {
+    if (!specialties?.data?.length) {
+      dispatch(fetchSpecialties());
+    }
+  }, [dispatch, specialties?.data?.length]);
+
+  useEffect(() => {
+    if (specialtiesData?.length > 0 && doctorList.length === 0) {
       setActiveIndex(specialtiesData[0]?.specialityID);
       fetchDoctorsBySpecialty(specialtiesData[0]?.specialityID);
     }

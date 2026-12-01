@@ -48,7 +48,9 @@ const Header = () => {
   );
 
   useEffect(() => {
-    dispatch(fetchSpecialties());
+    if (!specialties?.data?.length) {
+      dispatch(fetchSpecialties());
+    }
   }, [dispatch]);
 
   const sortedData = Array.isArray(specialties?.data)
@@ -84,6 +86,7 @@ const Header = () => {
   ];
 
   const nonHeaderPaths = [
+    { path: "/patient", label: "Patient Services" },
     { path: "/book-appointment", label: "Book Appointment" },
     { path: "/patient-care", label: "Patient Care" },
     { path: "/news-and-updates", label: "News & Updates" },
@@ -124,9 +127,9 @@ const Header = () => {
   // Derive page title from pathname
   const currentPage =
     allNavItems.find((item) => item.path === pathname)?.label ||
-    (pathname.startsWith("/doctor/") ? "Doctor Profile" : "") ||
-    (pathname.startsWith("/specialty/") ? "Specialty Details" : "") ||
-    (pathname.startsWith("/blog/") ? (title || "Blog") : "");
+    (pathname.startsWith("/doctor/") || pathname.startsWith("/doctors/") ? "Doctor Profile" : "") ||
+    (pathname.startsWith("/specialty/") || pathname.startsWith("/specialties/") ? "Specialty Details" : "") ||
+    (pathname.startsWith("/blog/") || pathname.startsWith("/blogs/") ? (title || "Blog") : "");
 
   console.log("CURRENT PAGE::: ", currentPage);
 

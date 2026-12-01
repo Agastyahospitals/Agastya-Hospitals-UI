@@ -4,17 +4,30 @@ import { useState } from "react";
 import { DOCTORS_API } from "../../api/services";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
 import SEO from "../SEO";
 
+const findDoctorBySlug = (slug, allDocs) => {
+  if (!slug || !Array.isArray(allDocs) || allDocs.length === 0) return null;
+  const cleanSlug = slug.toLowerCase().replace(/[.\s-]+/g, "");
+  return (
+    allDocs.find(
+      (doc) => (doc.fullName || "").toLowerCase().replace(/[.\s-]+/g, "") === cleanSlug
+    ) || null
+  );
+};
+
 const DoctorProfile = () => {
-  const [doctorProfile, setDoctorProfile] = useState({});
-  const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const { doctor: fullName } = useParams();
+  const storeDoctors = useSelector((state) => state.doctors?.data);
+  const initialDoctor = findDoctorBySlug(fullName, storeDoctors);
+
+  const [doctorProfile, setDoctorProfile] = useState(initialDoctor || {});
+  const [loading, setLoading] = useState(false);
   // const doctorID = location.state?.doctorID;
   const formattedName = fullName
     .replace(/-/g, " ")
@@ -51,6 +64,12 @@ const DoctorProfile = () => {
   };
 
   useEffect(() => {
+    const cached = findDoctorBySlug(fullName, storeDoctors);
+    if (cached) {
+      setDoctorProfile(cached);
+      dispatch(setBreadcrumb(["Home", (cached.fullName || formattedName).trim()]));
+      return;
+    }
     fetchDoctorById();
     dispatch(setBreadcrumb(["Home", formattedName.trim()]));
   }, [fullName]);

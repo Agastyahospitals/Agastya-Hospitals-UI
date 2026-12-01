@@ -104,6 +104,7 @@ function ssgDevPreviewPlugin() {
               html = await server.transformIndexHtml(req.url, html);
               res.statusCode = 200;
               res.setHeader('Content-Type', 'text/html; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
               res.end(html);
               return;
             } catch (err) {
