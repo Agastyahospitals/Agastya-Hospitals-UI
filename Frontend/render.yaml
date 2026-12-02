@@ -104,8 +104,4 @@ services:
       - type: rewrite
         source: /gallery
         destination: /gallery/index.html
-      # Fallback: unknown routes → SPA root (React handles 404 via NotFound component)
-      - type: rewrite
-        source: /*
-        destination: /index.html
 

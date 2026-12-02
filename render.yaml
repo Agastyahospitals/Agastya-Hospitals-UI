@@ -46,6 +46,3 @@ services:
       - type: rewrite
         source: /:page
         destination: /:page/index.html
-      - type: rewrite
-        source: /*
-        destination: /index.html
