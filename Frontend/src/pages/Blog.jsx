@@ -19,10 +19,10 @@ const Blog = () => {
 
   const hasFetched = useRef(false);
   useEffect(() => {
-    if (hasFetched.current || blogs?.length) return;
+    if (hasFetched.current) return;
     hasFetched.current = true;
     dispatch(fetchBlogs());
-  }, [dispatch, blogs?.length]);
+  }, [dispatch]);
 
 
   return (
