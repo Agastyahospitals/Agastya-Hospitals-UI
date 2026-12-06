@@ -1,0 +1,169 @@
+{
+  "info": {
+    "_postman_id": "d42c86cc-b855-45f1-b7d7-a154ac4b2f3c",
+    "name": "Treatments API",
+    "description": "Requests for the treatments endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get treatments",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/treatments",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"]
+        }
+      }
+    },
+    {
+      "name": "Get treatment by ID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/treatments?treatmentID=1",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Filter treatments by speciality IDs",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/treatments?specialityID=31,32",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"],
+          "query": [
+            {
+              "key": "specialityID",
+              "value": "31,32"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get treatment list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/treatments/treatmentList",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments", "treatmentList"]
+        }
+      }
+    },
+    {
+      "name": "Add treatment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"treatmentID\": 1,\n  \"specialityID\": [\n    31,\n    32\n  ],\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/treatments",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"]
+        }
+      }
+    },
+    {
+      "name": "Add treatments in bulk",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"specialityID\": [\n      31,\n      32\n    ],\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true\n  }\n]"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/treatments",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"]
+        }
+      }
+    },
+    {
+      "name": "Update treatment",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"specialityID\": [\n    31,\n    32\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/treatments?treatmentID=1",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete treatment",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/treatments?treatmentID=1",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete treatments in bulk",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/treatments/bulk/1,2",
+          "host": ["{{baseUrl}}"],
+          "path": ["treatments", "bulk", "1,2"]
+        }
+      }
+    }
+  ]
+}
