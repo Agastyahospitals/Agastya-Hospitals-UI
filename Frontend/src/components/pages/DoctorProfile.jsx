@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DOCTORS_API, SLOTS_API } from "../../api/services";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
@@ -6,7 +6,17 @@ import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
 import SEO from "../SEO";
 import { FaGraduationCap, FaHeart, FaPhoneAlt } from "react-icons/fa";
-import { FiChevronDown, FiClock, FiFileText, FiGlobe, FiUser } from "react-icons/fi";
+import {
+  FiArrowUpRight,
+  FiChevronDown,
+  FiChevronLeft,
+  FiChevronRight,
+  FiChevronUp,
+  FiClock,
+  FiFileText,
+  FiGlobe,
+  FiUser,
+} from "react-icons/fi";
 import { BsCalendar3, BsCalendar2Check } from "react-icons/bs";
 
 const HospitalBuildingIcon = ({ size = 54 }) => (
@@ -133,63 +143,162 @@ const EducationThumbnail = ({ variant }) => {
 const DEFAULT_HOSPITAL = "Agastya Hospitals, LB Nagar, Hyderabad";
 const DEFAULT_SLOTS = ["10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM"];
 
-const DEFAULT_EXPERTISE_CARDS = [
-  {
-    title: "Robotic Knee Replacement",
-    description: "Advanced precision surgery using robotic assistance.",
-  },
-  {
-    title: "Joint Replacement",
-    description: "Surgical procedures to replace damaged joints.",
-  },
-  {
-    title: "Trauma Surgeries",
-    description: "Care for fractures and injuries caused by trauma.",
-  },
-  {
-    title: "Sports Medicine",
-    description: "Specialized care for sports-related injuries.",
-  },
-  {
-    title: "General Orthopaedics",
-    description: "Care for bones, joints and musculoskeletal conditions.",
-  },
-  {
-    title: "Osteoporosis",
-    description: "Diagnosis and management of bone weakness.",
-  },
-  {
-    title: "Rheumatoid Arthritis",
-    description: "Management of inflammatory joint conditions.",
-  },
-  {
-    title: "Physiotherapy & Rehab",
-    description: "Rehabilitation to restore strength and mobility.",
-  },
-];
+const stripHtml = (html) => {
+  if (!html || typeof html !== "string") return "";
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+};
 
-const DEFAULT_AWARDS = [
-  "Excellence in Orthopaedic Care",
-  "Best Sports Medicine Surgeon",
-  "Joint Replacement Excellence",
-  "Contribution to Orthopaedic Education",
-];
+const isMeaningfulValue = (val) => {
+  if (val === null || val === undefined) return false;
+  const text = stripHtml(String(val)).trim();
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  return !["na", "n/a", "not updated", "not available", "none", "-"].includes(lower);
+};
 
-const extractAwardsList = (htmlString) => {
+const extractCleanList = (htmlString) => {
   if (!htmlString || typeof htmlString !== "string") return [];
-  const liMatches = [...htmlString.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map(
-    (m) => m[1].replace(/<[^>]+>/g, "").trim()
-  );
-  if (liMatches.filter(Boolean).length > 0) {
-    return liMatches.filter(Boolean);
+  const cleanItem = (str) =>
+    stripHtml(str)
+      .replace(/^[•·\-–—]\s*/, "")
+      .trim();
+
+  const liMatches = [...htmlString.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]
+    .map((m) => cleanItem(m[1]))
+    .filter(isMeaningfulValue);
+  if (liMatches.length > 0) {
+    return liMatches;
   }
+
   return htmlString
     .replace(/<\/(p|div|br|li)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
     .split(/\n+/)
-    .map((s) => s.trim())
+    .map(cleanItem)
+    .filter(isMeaningfulValue);
+};
+
+const extractPublicationsList = (htmlString) => {
+  if (!htmlString || typeof htmlString !== "string") return [];
+  const rawChunks = [...htmlString.matchAll(/<(li|p)[^>]*>([\s\S]*?)<\/\1>/gi)].map(
+    (m) => m[2]
+  );
+  const chunks =
+    rawChunks.length > 0
+      ? rawChunks
+      : htmlString.split(/\n+/).filter(Boolean);
+  return chunks
+    .map((chunk) => {
+      const hrefMatch = chunk.match(/href=["']([^"']+)["']/i);
+      const text = stripHtml(chunk).replace(/^[•·\-–—]\s*/, "").trim();
+      if (!isMeaningfulValue(text)) return null;
+      return { text, url: hrefMatch ? hrefMatch[1] : "" };
+    })
     .filter(Boolean);
 };
+
+const PublicationBanner = ({ item, index }) => {
+  if (item.banner === "kssta") {
+    return (
+      <div className="h-[188px] w-full bg-[#03198a] bg-gradient-to-br from-[#02126e] via-[#041d9c] to-[#082db8] px-4 py-3.5 text-white flex items-center justify-between gap-3 overflow-hidden border-b border-[#edf2f7]">
+        <div className="min-w-0 flex-1">
+          <p className="text-[9.5px] text-white/80 font-medium mb-1.5 truncate m-0">
+            Knee Surgery, Sports Traumatology, Arthroscopy &gt; Article
+          </p>
+          <p className="text-[12.5px] font-bold leading-snug text-white line-clamp-4 mb-2 m-0">
+            {item.bannerHeadline || item.title}
+          </p>
+          <p className="text-[8.5px] text-white/75 m-0">Published: 16 July 2019</p>
+        </div>
+        <div className="w-[76px] shrink-0 flex flex-col items-start">
+          <div className="w-[62px] h-[80px] rounded bg-[#0c3fb8] border border-white/30 p-1.5 flex flex-col justify-between shadow-md mb-1.5">
+            <span className="text-[11px] font-extrabold tracking-tight text-[#7dd3fc] leading-none">
+              KSSTA
+            </span>
+            <span className="text-[6.5px] leading-tight text-white/85">
+              Knee Surgery Sports Traumatology Arthroscopy
+            </span>
+            <div className="h-3 rounded-sm bg-white/15" />
+          </div>
+          <span className="text-[7.5px] leading-tight text-white/85 underline">
+            Knee Surgery, Sports Traumatology, Arthroscopy
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (item.banner === "cureus") {
+    return (
+      <div className="h-[188px] w-full bg-white px-5 py-3.5 flex flex-col justify-between overflow-hidden border-b border-[#edf2f7]">
+        <div className="flex items-center justify-center gap-2 border-b border-[#e2f1ef] pb-2">
+          <span className="w-6 h-6 rounded-full border-2 border-[#0d9488] flex items-center justify-center text-[#0d9488] text-[10px] font-bold">
+            +
+          </span>
+          <div className="text-left">
+            <p className="text-[16px] font-bold text-[#1f2937] leading-none m-0">
+              Cureus
+            </p>
+            <p className="text-[7.5px] text-[#64748b] leading-none mt-0.5 m-0">
+              Publishing Beyond Open Access
+            </p>
+          </div>
+        </div>
+        <p className="text-[9.5px] text-[#0f766e] truncate m-0">
+          {item.bannerMeta || "Cureus · Peer-Reviewed Open Access"}
+        </p>
+        <p className="text-[13px] font-extrabold text-[#111827] leading-snug line-clamp-3 m-0">
+          {item.bannerHeadline || item.title}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[188px] w-full bg-[#eef5fc] px-5 flex flex-col items-center justify-center text-center border-b border-[#edf2f7]">
+      <p className="text-[#0c294a] text-[15px] font-extrabold tracking-wider uppercase m-0">
+        RESEARCH
+      </p>
+      <p className="text-[#64748b] text-[12px] font-medium mt-1 text-center m-0">
+        {item.bannerSubtitle || `Publication ${index + 1}`}
+      </p>
+    </div>
+  );
+};
+
+const MembershipShieldBg = ({ id }) => (
+  <svg
+    viewBox="0 0 300 270"
+    preserveAspectRatio="none"
+    className="absolute inset-0 w-full h-full pointer-events-none"
+    style={{ filter: "drop-shadow(0 8px 18px rgba(1, 58, 84, 0.14))" }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0%" stopColor="#0f7b96" />
+        <stop offset="55%" stopColor="#055974" />
+        <stop offset="100%" stopColor="#003a54" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M16 0 H284 L300 16 V166 L284 206 L150 270 L16 206 L0 166 V16 Z"
+      fill={`url(#${id})`}
+    />
+    <path
+      d="M22 10 H278 L290 22 V163 L276 199 L150 258 L24 199 L10 163 V22 Z"
+      fill="none"
+      stroke="rgba(180, 226, 238, 0.32)"
+      strokeWidth="1.2"
+    />
+  </svg>
+);
+
+const extractAwardsList = (htmlString) => extractCleanList(htmlString);
 
 const TrophyIcon = () => (
   <svg
@@ -323,6 +432,11 @@ const DoctorProfile = () => {
   const [availableSlots, setAvailableSlots] = useState(DEFAULT_SLOTS);
   const [selectedSlot, setSelectedSlot] = useState(DEFAULT_SLOTS[0]);
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
+  const [membershipIndex, setMembershipIndex] = useState(0);
+  const publicationsScrollRef = useRef(null);
+  const [canScrollPubUp, setCanScrollPubUp] = useState(false);
+  const [canScrollPubDown, setCanScrollPubDown] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -359,6 +473,11 @@ const DoctorProfile = () => {
 
   useEffect(() => {
     setIsAboutExpanded(false);
+    setMembershipIndex(0);
+    setOpenFaqIndex(0);
+    if (publicationsScrollRef.current) {
+      publicationsScrollRef.current.scrollTop = 0;
+    }
     const cached = findDoctorBySlug(fullName, storeDoctors);
     if (cached) {
       setDoctorProfile(cached);
@@ -405,91 +524,118 @@ const DoctorProfile = () => {
 
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
+  const medicalRegText = isMeaningfulValue(doctorProfile.medicalRegNumber)
+    ? String(doctorProfile.medicalRegNumber).trim()
+    : "";
   const qualificationText = Array.isArray(doctorProfile.qualification)
-    ? doctorProfile.qualification.join(", ")
-    : doctorProfile.qualification || "";
+    ? doctorProfile.qualification.map((q) => String(q).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.qualification)
+      ? String(doctorProfile.qualification).trim()
+      : "";
+  const designationText = isMeaningfulValue(doctorProfile.designation)
+    ? String(doctorProfile.designation).trim()
+    : "";
   const specialtyText = Array.isArray(doctorProfile.specialityNames)
-    ? doctorProfile.specialityNames.join(", ")
-    : doctorProfile.specialityNames || doctorProfile.speciality || "";
+    ? doctorProfile.specialityNames.map((s) => String(s).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.specialityNames)
+      ? String(doctorProfile.specialityNames).trim()
+      : isMeaningfulValue(doctorProfile.speciality)
+        ? String(doctorProfile.speciality).trim()
+        : "";
   const languagesText = Array.isArray(doctorProfile.languagesKnown)
-    ? doctorProfile.languagesKnown.join(" · ")
-    : doctorProfile.languagesKnown || "";
+    ? doctorProfile.languagesKnown.map((l) => String(l).trim()).filter(isMeaningfulValue).join(" · ")
+    : isMeaningfulValue(doctorProfile.languagesKnown)
+      ? String(doctorProfile.languagesKnown).trim()
+      : "";
   const opTimingsText = Array.isArray(doctorProfile.opTimings)
-    ? doctorProfile.opTimings.join(", ")
-    : doctorProfile.opTimings || "";
-  const experienceText = doctorProfile.yearsOfExperience
-    ? `${String(doctorProfile.yearsOfExperience).replace(/\+?(\s*years?.*)?$/i, "")}+ Years of Experience`
+    ? doctorProfile.opTimings.map((t) => String(t).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.opTimings)
+      ? String(doctorProfile.opTimings).trim()
+      : "";
+  const experienceText = isMeaningfulValue(doctorProfile.yearsOfExperience)
+    ? `${String(doctorProfile.yearsOfExperience).trim().replace(/\+?(\s*years?.*)?$/i, "").trim()}+ Years of Experience`
     : "";
 
-  const educationList = Array.isArray(doctorProfile.education)
-    ? doctorProfile.education.filter(Boolean)
-    : [];
-  const educationCards = [
-    {
-      variant: "ug",
-      title: "UG",
-      subtitle: educationList[0] || "Institution name to be verified",
-    },
-    {
-      variant: "pg",
-      title: "PG",
-      subtitle: educationList[1] || "Institution name to be verified",
-    },
-    {
-      variant: "internship",
-      title: "Internship",
-      subtitle: educationList[2] || "Institution name to be verified",
-    },
-    {
-      variant: "fellowship",
-      title: "Fellowship / Special Training",
-      subtitle: educationList[3] || "Add institution (if applicable)",
-    },
-  ];
+  const hasAbout = isMeaningfulValue(doctorProfile.about);
+  const hasExpertiseHtml = isMeaningfulValue(doctorProfile.expertise);
+  const hasExperienceDescription = isMeaningfulValue(doctorProfile.experienceDescription);
 
-  const experienceSteps = [
-    {
-      key: "internship",
-      title: "Internship",
-      year: "Add verified year",
+  const educationList = useMemo(
+    () =>
+      Array.isArray(doctorProfile.education)
+        ? doctorProfile.education.map((e) => String(e).trim()).filter(isMeaningfulValue)
+        : [],
+    [doctorProfile.education]
+  );
+
+  const educationCards = useMemo(
+    () =>
+      educationList.map((edu, idx) => {
+        const lower = edu.toLowerCase();
+        let variant = "fellowship";
+        let title = "Qualification";
+        if (lower.includes("internship")) {
+          variant = "internship";
+          title = "Internship";
+        } else if (
+          lower.includes("fellow") ||
+          lower.includes("certified") ||
+          lower.includes("faris") ||
+          lower.includes("fmas") ||
+          lower.includes("fiages") ||
+          lower.includes("facrsi") ||
+          lower.includes("fnb") ||
+          lower.includes("pdf") ||
+          lower.includes("gold medal")
+        ) {
+          variant = "fellowship";
+          title = "Fellowship / Special Training";
+        } else if (idx === 0) {
+          variant = "ug";
+          title = "UG";
+        } else if (idx === 1) {
+          variant = "pg";
+          title = "PG";
+        }
+        return { variant, title, subtitle: edu };
+      }),
+    [educationList]
+  );
+
+  const experienceListItems = useMemo(
+    () => extractCleanList(doctorProfile.experienceDescription),
+    [doctorProfile.experienceDescription]
+  );
+
+  const useTimelineExperience =
+    experienceListItems.length >= 2 &&
+    experienceListItems.length <= 4 &&
+    experienceListItems.every((item) => item.length <= 120);
+
+  const experienceSteps = useMemo(() => {
+    if (!useTimelineExperience) return [];
+    const icons = [
+      <FiFileText className="text-[#1b7a78] text-[20px]" />,
+      <FaGraduationCap className="text-[#3e3b4a] text-[24px]" />,
+      <HospitalBuildingIcon size={36} />,
+      <HospitalBuildingIcon size={40} />,
+    ];
+    return experienceListItems.map((item, idx) => ({
+      key: `exp-${idx}`,
+      title: item,
       circleSize: "w-[114px] h-[114px]",
-      content: <FiFileText className="text-[#1b7a78] text-[20px]" />,
-    },
-    {
-      key: "medical-education",
-      title: "Medical Education",
-      year: "Add verified year",
-      circleSize: "w-[114px] h-[114px]",
-      content: <FaGraduationCap className="text-[#3e3b4a] text-[24px]" />,
-    },
-    {
-      key: "clinical-experience",
-      title: "Clinical Experience",
-      year: "Add verified year",
-      circleSize: "w-[114px] h-[114px]",
-      content: <HospitalBuildingIcon size={36} />,
-    },
-    {
-      key: "agastya-hospitals",
-      title: "Agastya Hospitals",
-      year: "Add verified year",
-      circleSize: "w-[114px] h-[114px]",
-      content: (
-        <span className="text-[#1b7a78] text-[10.5px] font-extrabold tracking-wide leading-tight text-center uppercase px-2">
-          AGASTYA
-          <br />
-          HOSPITALS
-        </span>
-      ),
-    },
-  ];
+      content: icons[idx % icons.length],
+    }));
+  }, [experienceListItems, useTimelineExperience]);
 
   const expertiseCards = useMemo(() => {
     const services = Array.isArray(doctorProfile.servicesOffered)
-      ? doctorProfile.servicesOffered.filter(Boolean)
+      ? doctorProfile.servicesOffered.map((s) => String(s).trim()).filter(isMeaningfulValue)
       : [];
-    if (services.length === 0) return DEFAULT_EXPERTISE_CARDS;
-    return services.slice(0, 8).map((item) => {
+    const sourceItems =
+      services.length > 0 ? services : extractCleanList(doctorProfile.expertise);
+    if (sourceItems.length === 0) return [];
+    return sourceItems.slice(0, 8).map((item) => {
       const text = String(item).trim();
       const splitIdx = text.search(/[:—-]\s+/);
       if (splitIdx > 2 && splitIdx < 45) {
@@ -503,12 +649,128 @@ const DoctorProfile = () => {
         description: "Specialized evaluation, treatment, and surgical care.",
       };
     });
-  }, [doctorProfile.servicesOffered]);
+  }, [doctorProfile.servicesOffered, doctorProfile.expertise]);
 
   const awardItems = useMemo(() => {
-    const parsed = extractAwardsList(doctorProfile.awardsAndAchievements);
-    return parsed.length > 0 ? parsed.slice(0, 4) : DEFAULT_AWARDS;
+    return extractAwardsList(doctorProfile.awardsAndAchievements);
   }, [doctorProfile.awardsAndAchievements]);
+
+  const membershipItems = useMemo(() => {
+    const raw = doctorProfile.memberships;
+    if (!Array.isArray(raw) || raw.length === 0) return [];
+    return raw
+      .map((item) => {
+        if (typeof item === "string") {
+          const parts = item.split(/\s*[-–:]\s*/);
+          return parts.length > 1
+            ? { code: parts[0].trim(), name: parts.slice(1).join(" - ").trim() }
+            : { code: item.trim(), name: "" };
+        }
+        return {
+          code: item.code || item.shortName || item.title || "",
+          name: item.name || item.description || "",
+        };
+      })
+      .filter((item) => isMeaningfulValue(item.code) || isMeaningfulValue(item.name));
+  }, [doctorProfile.memberships]);
+
+  const maxMembershipIndex =
+    membershipItems.length > 3
+      ? membershipItems.length - 3
+      : Math.max(0, membershipItems.length - 1);
+
+  const visibleMemberships = useMemo(() => {
+    if (membershipItems.length === 0) return [];
+    const count = Math.min(3, membershipItems.length);
+    return Array.from({ length: count }, (_, offset) => {
+      const idx =
+        membershipItems.length > 3
+          ? membershipIndex + offset
+          : (membershipIndex + offset) % membershipItems.length;
+      return membershipItems[idx];
+    });
+  }, [membershipItems, membershipIndex]);
+
+  const handlePrevMembership = () => {
+    setMembershipIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextMembership = () => {
+    setMembershipIndex((prev) => Math.min(maxMembershipIndex, prev + 1));
+  };
+
+  const publicationItems = useMemo(() => {
+    const parsed = extractPublicationsList(doctorProfile.researchAndPublications);
+    if (parsed.length === 0) return [];
+
+    return parsed.map((entry, idx) => {
+      const lower = entry.text.toLowerCase();
+      let banner = "research";
+      if (lower.includes("knee surgery, sports traumatology") || lower.includes("kssta")) {
+        banner = "kssta";
+      } else if (lower.includes("cureus")) {
+        banner = "cureus";
+      }
+      return {
+        banner,
+        bannerHeadline: entry.text,
+        bannerSubtitle: `Publication ${idx + 1}`,
+        title: entry.text,
+        journal: "Peer-Reviewed Publication",
+        meta: "Published Research Article",
+        url: entry.url,
+        isPlaceholder: false,
+      };
+    });
+  }, [doctorProfile.researchAndPublications]);
+
+  const updatePublicationScrollState = useCallback(() => {
+    const el = publicationsScrollRef.current;
+    if (!el) return;
+    setCanScrollPubUp(el.scrollTop > 4);
+    setCanScrollPubDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  }, []);
+
+  useEffect(() => {
+    updatePublicationScrollState();
+    window.addEventListener("resize", updatePublicationScrollState);
+    return () => window.removeEventListener("resize", updatePublicationScrollState);
+  }, [publicationItems, updatePublicationScrollState]);
+
+  const scrollPublications = (direction) => {
+    const el = publicationsScrollRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientHeight * 0.78));
+    el.scrollBy({ top: direction === "down" ? step : -step, behavior: "smooth" });
+  };
+
+  const treatmentItems = useMemo(() => {
+    return Array.isArray(doctorProfile.servicesOffered)
+      ? doctorProfile.servicesOffered.map((s) => String(s).trim()).filter(isMeaningfulValue)
+      : [];
+  }, [doctorProfile.servicesOffered]);
+
+  const faqItems = useMemo(() => {
+    if (!Array.isArray(doctorProfile.faqs) || doctorProfile.faqs.length === 0) {
+      return [];
+    }
+    return doctorProfile.faqs
+      .map((faq) => ({
+        question: faq.question || faq.q || "",
+        answer: faq.answer || faq.a || "",
+      }))
+      .filter((faq) => isMeaningfulValue(faq.question) && isMeaningfulValue(faq.answer));
+  }, [doctorProfile.faqs]);
+
+  const hasDynamicSections =
+    educationCards.length > 0 ||
+    hasExperienceDescription ||
+    expertiseCards.length > 0 ||
+    awardItems.length > 0 ||
+    membershipItems.length > 0 ||
+    publicationItems.length > 0 ||
+    treatmentItems.length > 0 ||
+    faqItems.length > 0;
 
   const handleBookAppointment = () => {
     dispatch(setBreadcrumb(["Home", "Book Appointment"]));
@@ -605,18 +867,18 @@ const DoctorProfile = () => {
 
               <div className="doctor-hero-info">
                 <span className="doctor-hero-badge">MEET OUR DOCTOR</span>
-                {doctorProfile.medicalRegNumber && (
+                {medicalRegText && (
                   <p className="doctor-hero-reg">
-                    Med Reg No: {doctorProfile.medicalRegNumber}
+                    Med Reg No: {medicalRegText}
                   </p>
                 )}
                 <h2 className="doctor-hero-name">{docName}</h2>
                 {qualificationText && (
                   <p className="doctor-hero-qualification">{qualificationText}</p>
                 )}
-                {doctorProfile.designation && (
+                {designationText && (
                   <p className="doctor-hero-designation">
-                    {doctorProfile.designation}
+                    {designationText}
                   </p>
                 )}
 
@@ -760,197 +1022,481 @@ const DoctorProfile = () => {
             </div>
           </section>
 
-          <section className="doctor-about-section">
-            <div className="doctor-about-container">
-              <div className="doctor-about-content">
-                <div className="doctor-about-heading-row">
-                  <span className="doctor-about-accent-bar" aria-hidden="true" />
-                  <h2 className="doctor-about-heading">
-                    About{" "}
-                    <span className="doctor-about-heading-name">{docName}</span>
-                  </h2>
-                </div>
+          {(hasAbout || hasExpertiseHtml) && (
+            <section className="doctor-about-section">
+              <div className="doctor-about-container">
+                <div className="doctor-about-content">
+                  <div className="doctor-about-heading-row">
+                    <span className="doctor-about-accent-bar" aria-hidden="true" />
+                    <h2 className="doctor-about-heading">
+                      About{" "}
+                      <span className="doctor-about-heading-name">{docName}</span>
+                    </h2>
+                  </div>
 
-                {doctorProfile.about && (
                   <div
                     className={`doctor-about-text ql-snow ${isAboutExpanded ? "is-expanded" : ""
                       }`}
                   >
-                    <p
-                      className="text-justify f-14"
-                      dangerouslySetInnerHTML={{
-                        __html: doctorProfile.about,
-                      }}
-                    ></p>
-                    <p
-                      className="text-justify f-14"
-                      dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
-                    />
+                    {hasAbout && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{
+                          __html: doctorProfile.about,
+                        }}
+                      />
+                    )}
+                    {hasExpertiseHtml && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
+                      />
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="doctor-about-readmore"
+                    onClick={() => setIsAboutExpanded((prev) => !prev)}
+                  >
+                    {isAboutExpanded ? "Read Less ↑" : "Read More →"}
+                  </button>
+                </div>
+
+                <div className="doctor-about-visual-card" aria-hidden="true">
+                  <HospitalBuildingIcon size={54} />
+                </div>
+              </div>
+            </section>
+          )}
+
+          {hasDynamicSections && (
+            <section className="w-full bg-white py-12 border-b border-[#eef2f6]">
+              <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-14">
+                {/* Education Section */}
+                {educationCards.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Education
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {educationCards.map((card, idx) => (
+                        <div
+                          key={`${card.variant}-${idx}`}
+                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] p-3.5 shadow-[0_8px_24px_rgba(12,41,74,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
+                        >
+                          <div className="w-[74px] h-[80px] rounded-xl overflow-hidden shrink-0 bg-[#e6eef8] shadow-sm">
+                            <EducationThumbnail variant={card.variant} />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-[#ed2553] text-[20px] font-bold leading-snug mb-1">
+                              {card.title}
+                            </h3>
+                            <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
+                              {card.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  className="doctor-about-readmore"
-                  onClick={() => setIsAboutExpanded((prev) => !prev)}
-                >
-                  {isAboutExpanded ? "Read Less ↑" : "Read More →"}
-                </button>
-
-              </div>
-
-              <div className="doctor-about-visual-card" aria-hidden="true">
-                <HospitalBuildingIcon size={54} />
-              </div>
-            </div>
-          </section>
-
-          <section className="w-full bg-white py-12 border-b border-[#eef2f6]">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-14">
-              {/* Education Section */}
-              <div>
-                <div className="flex items-center gap-3 mb-7">
-                  <span
-                    className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
-                    Education
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {educationCards.map((card) => (
-                    <div
-                      key={card.variant}
-                      className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] p-3.5 shadow-[0_8px_24px_rgba(12,41,74,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
-                    >
-                      <div className="w-[74px] h-[80px] rounded-xl overflow-hidden shrink-0 bg-[#e6eef8] shadow-sm">
-                        <EducationThumbnail variant={card.variant} />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-[#ed2553] text-[20px] font-bold leading-snug mb-1">
-                          {card.title}
-                        </h3>
-                        <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
-                          {card.subtitle}
-                        </p>
-                      </div>
+                {/* Professional Experience Section */}
+                {hasExperienceDescription && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-10">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Professional Experience
+                      </h2>
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* Professional Experience Section */}
-              <div>
-                <div className="flex items-center gap-3 mb-10">
-                  <span
-                    className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
-                    Professional Experience
-                  </h2>
-                </div>
-
-                <div className="relative grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4">
-                  <div
-                    className="hidden md:block absolute left-[12.5%] right-[12.5%] top-[125px] h-[1.5px] bg-gradient-to-r from-[#f7d8df] via-[#e28298] to-[#b52a4c] pointer-events-none z-0"
-                    aria-hidden="true"
-                  />
-
-                  {experienceSteps.map((step) => (
-                    <div
-                      key={step.key}
-                      className="flex flex-col items-center text-center"
-                    >
-                      <div className="h-[116px] flex items-end justify-center mb-3">
+                    {useTimelineExperience ? (
+                      <div className="relative grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4">
                         <div
-                          className={`${step.circleSize} rounded-full bg-[#edf7f7] border-[1.5px] border-[#1b7a78] flex items-center justify-center shadow-sm`}
+                          className="hidden md:block absolute left-[12.5%] right-[12.5%] top-[125px] h-[1.5px] bg-gradient-to-r from-[#f7d8df] via-[#e28298] to-[#b52a4c] pointer-events-none z-0"
+                          aria-hidden="true"
+                        />
+
+                        {experienceSteps.map((step) => (
+                          <div
+                            key={step.key}
+                            className="flex flex-col items-center text-center"
+                          >
+                            <div className="h-[116px] flex items-end justify-center mb-3">
+                              <div
+                                className={`${step.circleSize} rounded-full bg-[#edf7f7] border-[1.5px] border-[#1b7a78] flex items-center justify-center shadow-sm`}
+                              >
+                                {step.content}
+                              </div>
+                            </div>
+                            <h3 className="relative z-10 text-[13.5px] font-bold text-[#0c294a] leading-snug text-center m-0">
+                              {step.title}
+                            </h3>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl bg-[#f7fafe] border border-[#ebf1f8] p-6 shadow-[0_4px_18px_rgba(12,41,74,0.03)] ql-snow">
+                        <div
+                          className="ql-editor text-[#374c63] text-[14px] leading-relaxed p-0"
+                          dangerouslySetInnerHTML={{
+                            __html: doctorProfile.experienceDescription,
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Areas of Expertise Section */}
+                {expertiseCards.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Areas of Expertise
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+                      {expertiseCards.map((item, idx) => (
+                        <div
+                          key={`${item.title}-${idx}`}
+                          className="expertise-card flex flex-col justify-end"
                         >
-                          {step.content}
+                          <div>
+                            <h3>{item.title}</h3>
+                            <p>{item.description}</p>
+                          </div>
+                          <a
+                            href="#doctor-expertise-details"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              document
+                                .getElementById("doctor-expertise-details")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="inline-flex items-center gap-1.5 w-fit"
+                          >
+                            Read More &rarr;
+                          </a>
                         </div>
-                      </div>
-                      <h3 className="relative z-10 text-[13.5px] font-bold text-[#0c294a] leading-snug text-center m-0">
-                        {step.title}
-                      </h3>
-                      <span className="mt-2 inline-block rounded-full bg-[#fdf0f3] px-3.5 py-1 text-[11.5px] font-medium text-[#7a646b] text-center">
-                        {step.year}
-                      </span>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                )}
 
-              {/* Areas of Expertise Section */}
-              <div>
-                <div className="flex items-center gap-3 mb-7">
-                  <span
-                    className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
-                    Areas of Expertise
-                  </h2>
-                </div>
+                {/* Awards & Achievements Section */}
+                {awardItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Awards &amp; Achievements
+                      </h2>
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
-                  {expertiseCards.map((item, idx) => (
-                    <div
-                      key={`${item.title}-${idx}`}
-                      className="expertise-card flex flex-col justify-end"
-                    >
-                      <div>
-                        <h3>{item.title}</h3>
-                        <p>{item.description}</p>
-                      </div>
-                      <a
-                        href="#doctor-expertise-details"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          document
-                            .getElementById("doctor-expertise-details")
-                            ?.scrollIntoView({ behavior: "smooth" });
-                        }}
-                        className="inline-flex items-center gap-1.5 w-fit"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {awardItems.map((award, idx) => (
+                        <div
+                          key={`${award}-${idx}`}
+                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-5 py-4 min-h-[94px] shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                        >
+                          <TrophyIcon />
+                          <p className="text-[#0c294a] text-[13.5px] font-bold leading-snug m-0">
+                            {award}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Memberships Section */}
+                {membershipItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-8">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Memberships
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-3 md:gap-5">
+                      <button
+                        type="button"
+                        onClick={handlePrevMembership}
+                        disabled={membershipIndex === 0}
+                        aria-label="Previous memberships"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex === 0
+                          ? "bg-[#b9dee6] text-white cursor-default"
+                          : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
                       >
-                        Read More &rarr;
-                      </a>
+                        <FiChevronLeft className="text-[16px]" />
+                      </button>
+
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {visibleMemberships.map((item, idx) => (
+                          <div
+                            key={`${item.code}-${idx}`}
+                            className={`relative min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${idx === 0 ? "flex" : "hidden md:flex"
+                              }`}
+                          >
+                            <MembershipShieldBg id={`membership-shield-${idx}`} />
+                            <div className="relative z-10 flex flex-col items-center text-center">
+                              <h3 className="text-white text-[19px] font-extrabold tracking-wide leading-tight mb-2.5 text-center m-0">
+                                {item.code}
+                              </h3>
+                              {item.name && (
+                                <p className="text-white/95 text-[13.5px] leading-[1.45] font-normal text-center max-w-[235px] m-0">
+                                  {item.name}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleNextMembership}
+                        disabled={membershipIndex >= maxMembershipIndex}
+                        aria-label="Next memberships"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex >= maxMembershipIndex
+                          ? "bg-[#b9dee6] text-white cursor-default"
+                          : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
+                      >
+                        <FiChevronRight className="text-[16px]" />
+                      </button>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                )}
 
-              {/* Awards & Achievements Section */}
-              <div className="border-t border-[#eef2f6] pt-12">
-                <div className="flex items-center gap-3 mb-7">
-                  <span
-                    className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
-                    Awards &amp; Achievements
-                  </h2>
-                </div>
+                {/* Research & Publications Section */}
+                {publicationItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-6">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Research &amp; Publications
+                      </h2>
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {awardItems.map((award, idx) => (
+                    {(publicationItems.length > 4 || canScrollPubUp || canScrollPubDown) && (
+                      <div className="flex justify-center mb-4">
+                        <button
+                          type="button"
+                          onClick={() => scrollPublications("up")}
+                          disabled={!canScrollPubUp}
+                          aria-label="Scroll publications up"
+                          className={`w-7 h-7 rounded-full border border-[#e6edf5] bg-white shadow-sm flex items-center justify-center transition-colors ${!canScrollPubUp
+                            ? "text-[#b6c2cf] cursor-default"
+                            : "text-[#0c294a] hover:border-[#0c294a] cursor-pointer"
+                            }`}
+                        >
+                          <FiChevronUp className="text-[14px]" />
+                        </button>
+                      </div>
+                    )}
+
                     <div
-                      key={`${award}-${idx}`}
-                      className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-5 py-4 min-h-[94px] shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                      ref={publicationsScrollRef}
+                      onScroll={updatePublicationScrollState}
+                      className="publications-scroll-area max-h-[760px] md:max-h-[770px] overflow-y-auto scroll-smooth pr-1.5"
                     >
-                      <TrophyIcon />
-                      <p className="text-[#0c294a] text-[13.5px] font-bold leading-snug m-0">
-                        {award}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-1">
+                        {publicationItems.map((item, idx) => (
+                          <div
+                            key={`${item.title}-${idx}`}
+                            className="min-h-[360px] bg-white rounded-2xl border border-[#edf2f7] shadow-[0_8px_24px_rgba(12,41,74,0.06)] overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+                          >
+                            <PublicationBanner item={item} index={idx} />
 
-          <div className="container p-5">
+                            <div className="p-5 flex-1 flex flex-col justify-between">
+                              <div>
+                                <h3 className="text-[#0c294a] text-[15px] font-bold leading-snug mb-2 mt-0">
+                                  {item.title}
+                                </h3>
+                                <p className="text-[#52657a] text-[12.5px] leading-relaxed mb-1 mt-0">
+                                  {item.journal}
+                                </p>
+                                <p
+                                  className={`text-[12px] leading-relaxed mt-0 ${item.isPlaceholder
+                                    ? "text-[#64748b] mb-0"
+                                    : "text-[#52657a] mb-3"
+                                    }`}
+                                >
+                                  {item.meta}
+                                </p>
+                              </div>
+
+                              {!item.isPlaceholder &&
+                                (item.url ? (
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                  >
+                                    View Publication &#8599;
+                                  </a>
+                                ) : (
+                                  <a
+                                    href="#doctor-research-details"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      document
+                                        .getElementById("doctor-research-details")
+                                        ?.scrollIntoView({ behavior: "smooth" });
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                  >
+                                    View Publication &#8599;
+                                  </a>
+                                ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(publicationItems.length > 4 || canScrollPubUp || canScrollPubDown) && (
+                      <div className="flex justify-center mt-5">
+                        <button
+                          type="button"
+                          onClick={() => scrollPublications("down")}
+                          disabled={!canScrollPubDown}
+                          aria-label="Scroll publications down"
+                          className={`w-7 h-7 rounded-full border border-[#e6edf5] bg-white shadow-sm flex items-center justify-center transition-colors ${!canScrollPubDown
+                            ? "text-[#b6c2cf] cursor-default"
+                            : "text-[#0c294a] hover:border-[#0c294a] cursor-pointer"
+                            }`}
+                        >
+                          <FiChevronDown className="text-[14px]" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Treatments & Procedures Offered Section */}
+                {treatmentItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Treatments &amp; Procedures Offered
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
+                      {treatmentItems.map((treatment, idx) => (
+                        <a
+                          key={`${treatment}-${idx}`}
+                          href="#doctor-expertise-details"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            document
+                              .getElementById("doctor-expertise-details")
+                              ?.scrollIntoView({ behavior: "smooth" });
+                          }}
+                          className={`group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
+                            ? "border-t border-[#e5ecf4]"
+                            : idx === 1
+                              ? "md:border-t md:border-[#e5ecf4]"
+                              : ""
+                            }`}
+                        >
+                          <span className="text-[#374c63] text-[13.5px] font-medium group-hover:text-[#0c294a] transition-colors">
+                            {treatment}
+                          </span>
+                          <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Frequently Asked Questions Section */}
+                {faqItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Frequently Asked Questions
+                      </h2>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#f7fafe] border border-[#ebf1f8] px-6 py-2 shadow-[0_4px_18px_rgba(12,41,74,0.03)] divide-y divide-[#e6edf5]">
+                      {faqItems.map((faq, idx) => {
+                        const isOpen = openFaqIndex === idx;
+                        return (
+                          <div key={`${faq.question}-${idx}`}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenFaqIndex((prev) => (prev === idx ? -1 : idx))
+                              }
+                              aria-expanded={isOpen}
+                              className="w-full flex items-center justify-between gap-4 py-4 bg-transparent border-0 text-left cursor-pointer"
+                            >
+                              <span className="text-[#0c294a] text-[13.5px] md:text-[14px] font-bold leading-snug">
+                                {faq.question}
+                              </span>
+                              {isOpen ? (
+                                <FiChevronUp className="text-[#ed2553] text-[15px] shrink-0" />
+                              ) : (
+                                <FiChevronDown className="text-[#ed2553] text-[15px] shrink-0" />
+                              )}
+                            </button>
+                            {isOpen && (
+                              <p className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed m-0">
+                                {faq.answer}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* <div className="container p-5">
             <div className="row mx-5 doctor-left-section">
               <div className="col-md-4 col-lg-4 col-sm-12 col-xs-12">
                 <div className="rounded-0 bg-light p-4">
@@ -962,18 +1508,9 @@ const DoctorProfile = () => {
                   />
                   <div className="mt-3 border-bottom pb-3">
                     <h4 className="f-24 f-w-700">{doctorProfile.fullName}</h4>
-                    <ul className="mt-2">
-                      {doctorProfile.designation
-                        ? doctorProfile.designation : "N/A"}
-                    </ul>
-
-                    {/* <ul className="mt-2">
-                  {doctorProfile.qualification
-                    ? doctorProfile.qualification?.map((edu) => (
-                      <li className="f-12 text-muted mb-n1">{edu}</li>
-                    ))
-                    : "N/A"}
-                </ul> */}
+                    {designationText && (
+                      <ul className="mt-2">{designationText}</ul>
+                    )}
                   </div>
                   <div className="mt-3 doctor-profile-info">
                     <ul>
@@ -985,34 +1522,40 @@ const DoctorProfile = () => {
                         { label: "Degrees", value: doctorProfile.qualification },
                         {
                           label: "Med Reg No",
-                          value: doctorProfile.medicalRegNumber,
+                          value: medicalRegText,
                         },
                         {
                           label: "Years of Exp",
-                          value: doctorProfile.yearsOfExperience,
+                          value: isMeaningfulValue(doctorProfile.yearsOfExperience)
+                            ? String(doctorProfile.yearsOfExperience).trim()
+                            : "",
                         },
                         {
                           label: "Languages",
                           value: doctorProfile.languagesKnown,
                         },
                         { label: "OPD Timings", value: doctorProfile.opTimings },
-                      ].map((list) => (
-                        <li className="mb-2">
-                          <label className="f-12 text-muted">{list.label}:</label>
-                          <br />
-                          {Array.isArray(list.value) ? (
-                            list.value.map((subList) =>
-                              list.label === "OPD Timings" ? (
-                                <p className="f-12 f-w-700">{subList} </p>
-                              ) : (
-                                <p className="f-12 f-w-700">{subList} </p>
-                              )
-                            )
-                          ) : (
-                            <p className="f-12 f-w-700">{list.value}</p>
-                          )}
-                        </li>
-                      ))}
+                      ]
+                        .filter((list) =>
+                          Array.isArray(list.value)
+                            ? list.value.some(isMeaningfulValue)
+                            : isMeaningfulValue(list.value)
+                        )
+                        .map((list) => (
+                          <li key={list.label} className="mb-2">
+                            <label className="f-12 text-muted">{list.label}:</label>
+                            <br />
+                            {Array.isArray(list.value) ? (
+                              list.value.filter(isMeaningfulValue).map((subList, idx) => (
+                                <p key={idx} className="f-12 f-w-700">
+                                  {subList}
+                                </p>
+                              ))
+                            ) : (
+                              <p className="f-12 f-w-700">{list.value}</p>
+                            )}
+                          </li>
+                        ))}
                     </ul>
                   </div>
                   <div className="mt-4 text-start">
@@ -1029,69 +1572,85 @@ const DoctorProfile = () => {
                 </div>
               </div>
               <div className="col-md-8 col-lg-8 col-sm-12 col-xs-12 pt-2">
-                <div className="pl-2 border-bottom pb-3 ql-snow">
-                  <h3 className="f-w-700 f-18 mb-2">Overview</h3>
-                  <p
-                    className="text-justify f-14"
-                    dangerouslySetInnerHTML={{
-                      __html: doctorProfile.about,
-                    }}
-                  ></p>
-                  <p
-                    className="text-justify f-14"
-                    dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
-                  />
-                </div>
-                <div className="pl-2 border-bottom py-3 ql-snow">
-                  <h3 className="f-w-700 f-18 mb-2">Educational Qualifications</h3>
-                  <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
-                    {doctorProfile.education
-                      ? doctorProfile.education?.map((edu) => (
-                        <li className="f-14 mb-1">{edu}</li>
-                      ))
-                      : "N/A"}
-                  </ul>
-                </div>
-                <div className="pl-2 border-bottom py-3 ql-snow">
-                  <h3 className="f-w-700 f-18 mb-2">Work Experience</h3>
-                  <p
-                    className="ql-editor text-justify f-14"
-                    dangerouslySetInnerHTML={{
-                      __html: doctorProfile.experienceDescription,
-                    }}
-                  />
-                </div>
-                <div id="doctor-expertise-details" className="pl-2 border-bottom py-3 ql-snow">
-                  <h3 className="f-w-700 f-18 mb-2">Expertise</h3>
-                  <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
-                    {doctorProfile.servicesOffered
-                      ? doctorProfile.servicesOffered?.map((service) => (
-                        <li className="f-14 mb-1">{service}</li>
-                      ))
-                      : "N/A"}
-                  </ul>
-                </div>
-                <div className="pl-2 border-bottom py-3 ql-snow">
-                  <h3 className="f-w-700 f-18 mb-2">Awards and Achievements</h3>
-                  <p
-                    className="ql-editor text-justify f-14"
-                    dangerouslySetInnerHTML={{
-                      __html: doctorProfile.awardsAndAchievements,
-                    }}
-                  />
-                </div>{" "}
-                <div className="pl-2 py-3">
-                  <h3 className="f-w-700 f-18 mb-2">Research & Publications</h3>
-                  <p
-                    className="ql-editor text-justify f-14"
-                    dangerouslySetInnerHTML={{
-                      __html: doctorProfile.researchAndPublications,
-                    }}
-                  />
-                </div>
+                {(hasAbout || hasExpertiseHtml) && (
+                  <div className="pl-2 border-bottom pb-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Overview</h3>
+                    {hasAbout && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{
+                          __html: doctorProfile.about,
+                        }}
+                      />
+                    )}
+                    {hasExpertiseHtml && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
+                      />
+                    )}
+                  </div>
+                )}
+                {educationList.length > 0 && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Educational Qualifications</h3>
+                    <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
+                      {educationList.map((edu, idx) => (
+                        <li key={idx} className="f-14 mb-1">
+                          {edu}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {hasExperienceDescription && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Work Experience</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.experienceDescription,
+                      }}
+                    />
+                  </div>
+                )}
+                {treatmentItems.length > 0 && (
+                  <div id="doctor-expertise-details" className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Expertise</h3>
+                    <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
+                      {treatmentItems.map((service, idx) => (
+                        <li key={idx} className="f-14 mb-1">
+                          {service}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {awardItems.length > 0 && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Awards and Achievements</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.awardsAndAchievements,
+                      }}
+                    />
+                  </div>
+                )}
+                {publicationItems.length > 0 && (
+                  <div id="doctor-research-details" className="pl-2 py-3">
+                    <h3 className="f-w-700 f-18 mb-2">Research & Publications</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.researchAndPublications,
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          </div> */}
         </>)}
     </div>
   );
