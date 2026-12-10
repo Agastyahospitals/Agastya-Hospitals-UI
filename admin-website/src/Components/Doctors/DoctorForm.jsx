@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState } from "react";
+import React, { Fragment, useEffect, useRef, useState } from "react";
 import {
   Card,
   Col,
@@ -25,6 +25,207 @@ import {
 } from "../../api/Services";
 import { toasterConfig } from "../../utils";
 
+const createEmptyEducationItem = () => ({
+  educationType: "",
+  institutionName: "",
+  year: "",
+  file: null,
+});
+
+const normalizeEducationItem = (item) => {
+  if (typeof item === "string") {
+    return {
+      educationType: item,
+      institutionName: "",
+      year: "",
+      file: null,
+    };
+  }
+  if (item && typeof item === "object") {
+    return {
+      educationType: item.educationType || "",
+      institutionName: item.institutionName || "",
+      year: item.year != null ? String(item.year) : "",
+      file: item.file || null,
+    };
+  }
+  return createEmptyEducationItem();
+};
+
+const normalizeEducationList = (educationData) => {
+  if (!Array.isArray(educationData) || educationData.length === 0) {
+    return [createEmptyEducationItem()];
+  }
+
+  return educationData.map(normalizeEducationItem);
+};
+
+const createEmptyExperienceItem = () => ({
+  designation: "",
+  hospitalName: "",
+  location: "",
+  fromYear: "",
+  toYear: "",
+  isCurrent: false,
+});
+
+const normalizeExperienceItem = (item) => {
+  if (item && typeof item === "object") {
+    const isCurrent = Boolean(item.isCurrent);
+    return {
+      designation: item.designation || "",
+      hospitalName: item.hospitalName || "",
+      location: item.location || "",
+      fromYear: item.fromYear != null ? String(item.fromYear) : "",
+      toYear: isCurrent
+        ? ""
+        : item.toYear != null
+          ? String(item.toYear)
+          : "",
+      isCurrent,
+    };
+  }
+  return createEmptyExperienceItem();
+};
+
+const normalizeExperienceList = (experienceData) => {
+  if (!Array.isArray(experienceData) || experienceData.length === 0) {
+    return [createEmptyExperienceItem()];
+  }
+
+  return experienceData.map(normalizeExperienceItem);
+};
+
+const createEmptyAwardItem = () => ({
+  title: "",
+  description: "",
+  organization: "",
+  year: "",
+});
+
+const normalizeAwardItem = (item) => {
+  if (item && typeof item === "object") {
+    return {
+      title: item.title || "",
+      description: item.description || "",
+      organization: item.organization || "",
+      year: item.year != null ? String(item.year) : "",
+    };
+  }
+  return createEmptyAwardItem();
+};
+
+const normalizeAwardList = (awardsData) => {
+  if (!Array.isArray(awardsData) || awardsData.length === 0) {
+    return [createEmptyAwardItem()];
+  }
+
+  return awardsData.map(normalizeAwardItem);
+};
+
+const createEmptyResearchItem = () => ({
+  journal: "",
+  published: "",
+  publicationLink: "",
+  description: "",
+  showOnUI: false,
+  image: null,
+});
+
+const normalizeResearchItem = (item) => {
+  if (item && typeof item === "object") {
+    return {
+      journal: item.journal || "",
+      published: item.published || "",
+      publicationLink: item.publicationLink || "",
+      description: item.description || "",
+      showOnUI: Boolean(item.showOnUI),
+      image: item.image || null,
+    };
+  }
+  return createEmptyResearchItem();
+};
+
+const normalizeResearchList = (researchData) => {
+  if (!Array.isArray(researchData) || researchData.length === 0) {
+    return [createEmptyResearchItem()];
+  }
+
+  return researchData.map(normalizeResearchItem);
+};
+
+const createEmptyMembershipItem = () => ({
+  abbreviation: "",
+  organizationName: "",
+});
+
+const normalizeMembershipItem = (item) => {
+  if (item && typeof item === "object") {
+    return {
+      ...(item.membershipID != null
+        ? { membershipID: item.membershipID }
+        : {}),
+      ...(item.displayOrder != null
+        ? { displayOrder: item.displayOrder }
+        : {}),
+      abbreviation: item.abbreviation || "",
+      organizationName: item.organizationName || "",
+    };
+  }
+  return createEmptyMembershipItem();
+};
+
+const normalizeMembershipList = (membershipsData) => {
+  if (!Array.isArray(membershipsData) || membershipsData.length === 0) {
+    return [createEmptyMembershipItem()];
+  }
+
+  return membershipsData.map(normalizeMembershipItem);
+};
+
+const renderFileStatus = (fileValue, onRemove) => {
+  if (!fileValue) return null;
+  const fileName =
+    fileValue instanceof File
+      ? fileValue.name
+      : typeof fileValue === "string"
+        ? fileValue.split("/").pop() || "Uploaded file"
+        : "";
+
+  return (
+    <div className="d-flex align-items-center justify-content-between mt-1 gap-2">
+      {typeof fileValue === "string" ? (
+        <a
+          href={fileValue}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="small text-primary text-truncate"
+          title={fileName}
+        >
+          {fileName}
+        </a>
+      ) : (
+        <small className="text-muted text-truncate" title={fileName}>
+          {fileName}
+        </small>
+      )}
+      <button
+        type="button"
+        className="btn btn-link btn-sm text-danger p-0 text-decoration-none flex-shrink-0"
+        onClick={onRemove}
+      >
+        Remove
+      </button>
+    </div>
+  );
+};
+
+const currentYear = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from(
+  { length: currentYear - 1960 + 1 },
+  (_, index) => String(currentYear - index)
+);
+
 const initialFormState = {
   fullName: "",
   mobile: "",
@@ -38,11 +239,12 @@ const initialFormState = {
   expertise: "",
   servicesOffered: [""],
   consultingLocation: "",
-  education: [""],
+  education: [createEmptyEducationItem()],
   qualification: [""],
-  experienceDescription: "",
-  awardsAndAchievements: "",
-  researchAndPublications: "",
+  experienceDescription: [createEmptyExperienceItem()],
+  awardsAndAchievements: [createEmptyAwardItem()],
+  researchAndPublications: [createEmptyResearchItem()],
+  professionalMemberships: [createEmptyMembershipItem()],
   opTimings: [""],
   profilePicture: null,
   countryCode: "+91",
@@ -65,9 +267,10 @@ const initialFormErrors = {
   consultingLocation: "",
   education: [""],
   qualification: [""],
-  experienceDescription: "",
-  awardsAndAchievements: "",
-  researchAndPublications: "",
+  experienceDescription: [""],
+  awardsAndAchievements: [""],
+  researchAndPublications: [""],
+  professionalMemberships: [""],
   opTimings: [""],
   profilePicture: null,
   countryCode: "",
@@ -84,6 +287,18 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const [specialities, setSpecialities] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [dataError, setDataError] = useState(null);
+  const nextEducationKeyRef = useRef(1);
+  const [educationKeys, setEducationKeys] = useState(["edu-0"]);
+  const [educationFileResetKeys, setEducationFileResetKeys] = useState({});
+  const nextExperienceKeyRef = useRef(1);
+  const [experienceKeys, setExperienceKeys] = useState(["exp-0"]);
+  const nextAwardKeyRef = useRef(1);
+  const [awardKeys, setAwardKeys] = useState(["award-0"]);
+  const nextResearchKeyRef = useRef(1);
+  const [researchKeys, setResearchKeys] = useState(["research-0"]);
+  const [researchFileResetKeys, setResearchFileResetKeys] = useState({});
+  const nextMembershipKeyRef = useRef(1);
+  const [membershipKeys, setMembershipKeys] = useState(["membership-0"]);
 
   // Fetch departments and specialities data
   const fetchData = async () => {
@@ -137,12 +352,30 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         }
       }
 
+      const normalizedEducation = normalizeEducationList(initialData.education);
+      const normalizedExperience = normalizeExperienceList(
+        initialData.experienceDescription ?? initialData.experience
+      );
+      const normalizedAwards = normalizeAwardList(
+        initialData.awardsAndAchievements
+      );
+      const normalizedResearch = normalizeResearchList(
+        initialData.researchAndPublications
+      );
+      const normalizedMemberships = normalizeMembershipList(
+        initialData.professionalMemberships
+      );
+
       setFormState({
         ...initialFormState,
         ...initialData,
         speciality: mappedSpeciality,
         // Handle array fields properly
-        education: initialData.education && initialData.education.length > 0 ? initialData.education : [""],
+        education: normalizedEducation,
+        experienceDescription: normalizedExperience,
+        awardsAndAchievements: normalizedAwards,
+        researchAndPublications: normalizedResearch,
+        professionalMemberships: normalizedMemberships,
         qualification: initialData.qualification && initialData.qualification.length > 0 ? initialData.qualification : [""],
         opTimings: initialData.opTimings && initialData.opTimings.length > 0 ? initialData.opTimings : [""],
         languagesKnown: initialData.languagesKnown && initialData.languagesKnown.length > 0 ? initialData.languagesKnown : [""],
@@ -151,6 +384,25 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         // Map departmentID if it exists
         departmentID: initialData.departmentID || "",
       });
+      setEducationKeys(
+        normalizedEducation.map(() => `edu-${nextEducationKeyRef.current++}`)
+      );
+      setEducationFileResetKeys({});
+      setExperienceKeys(
+        normalizedExperience.map(() => `exp-${nextExperienceKeyRef.current++}`)
+      );
+      setAwardKeys(
+        normalizedAwards.map(() => `award-${nextAwardKeyRef.current++}`)
+      );
+      setResearchKeys(
+        normalizedResearch.map(() => `research-${nextResearchKeyRef.current++}`)
+      );
+      setResearchFileResetKeys({});
+      setMembershipKeys(
+        normalizedMemberships.map(
+          () => `membership-${nextMembershipKeyRef.current++}`
+        )
+      );
     }
   }, [initialData, isEditMode, specialities]);
 
@@ -264,6 +516,198 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     }));
   };
 
+  const handleEducationChange = (index, fieldName, value) => {
+    setFormState((prev) => {
+      const updatedEducation = [...prev.education];
+      const currentItem = normalizeEducationItem(updatedEducation[index]);
+
+      updatedEducation[index] = {
+        ...currentItem,
+        [fieldName]: value,
+      };
+      return { ...prev, education: updatedEducation };
+    });
+  };
+
+  const addStructuredField = (
+    fieldName,
+    createItem,
+    setKeys,
+    nextKeyRef,
+    prefix
+  ) => {
+    setFormState((prev) => ({
+      ...prev,
+      [fieldName]: [...prev[fieldName], createItem()],
+    }));
+    setFormErrors((prev) => ({
+      ...prev,
+      [fieldName]: [
+        ...(Array.isArray(prev[fieldName]) ? prev[fieldName] : []),
+        "",
+      ],
+    }));
+    setKeys((prev) => [...prev, `${prefix}-${nextKeyRef.current++}`]);
+  };
+
+  const removeStructuredField = (fieldName, index, setKeys) => {
+    setFormState((prev) => ({
+      ...prev,
+      [fieldName]: prev[fieldName].filter((_, i) => i !== index),
+    }));
+    setFormErrors((prev) => ({
+      ...prev,
+      [fieldName]: (Array.isArray(prev[fieldName])
+        ? prev[fieldName]
+        : []
+      ).filter((_, i) => i !== index),
+    }));
+    setKeys((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addEducationField = () =>
+    addStructuredField(
+      "education",
+      createEmptyEducationItem,
+      setEducationKeys,
+      nextEducationKeyRef,
+      "edu"
+    );
+
+  const removeEducationField = (index) =>
+    removeStructuredField("education", index, setEducationKeys);
+
+  const clearEducationFile = (index, rowKey) => {
+    handleEducationChange(index, "file", null);
+    setEducationFileResetKeys((prev) => ({
+      ...prev,
+      [rowKey]: (prev[rowKey] || 0) + 1,
+    }));
+  };
+
+  const handleExperienceChange = (index, fieldName, value) => {
+    setFormState((prev) => {
+      const updatedExperience = [...prev.experienceDescription];
+      const currentItem = normalizeExperienceItem(updatedExperience[index]);
+      const nextItem = {
+        ...currentItem,
+        [fieldName]: value,
+      };
+
+      if (fieldName === "isCurrent" && value) {
+        nextItem.toYear = "";
+      }
+
+      if (
+        fieldName === "fromYear" &&
+        value &&
+        nextItem.toYear &&
+        Number(value) > Number(nextItem.toYear)
+      ) {
+        nextItem.toYear = "";
+      }
+
+      updatedExperience[index] = nextItem;
+      return { ...prev, experienceDescription: updatedExperience };
+    });
+  };
+
+  const addExperienceField = () =>
+    addStructuredField(
+      "experienceDescription",
+      createEmptyExperienceItem,
+      setExperienceKeys,
+      nextExperienceKeyRef,
+      "exp"
+    );
+
+  const removeExperienceField = (index) =>
+    removeStructuredField("experienceDescription", index, setExperienceKeys);
+
+  const handleAwardChange = (index, fieldName, value) => {
+    setFormState((prev) => {
+      const updatedAwards = [...prev.awardsAndAchievements];
+      const currentItem = normalizeAwardItem(updatedAwards[index]);
+      updatedAwards[index] = {
+        ...currentItem,
+        [fieldName]: value,
+      };
+      return { ...prev, awardsAndAchievements: updatedAwards };
+    });
+  };
+
+  const addAwardField = () =>
+    addStructuredField(
+      "awardsAndAchievements",
+      createEmptyAwardItem,
+      setAwardKeys,
+      nextAwardKeyRef,
+      "award"
+    );
+
+  const removeAwardField = (index) =>
+    removeStructuredField("awardsAndAchievements", index, setAwardKeys);
+
+  const handleResearchChange = (index, fieldName, value) => {
+    setFormState((prev) => {
+      const updatedResearch = [...prev.researchAndPublications];
+      const currentItem = normalizeResearchItem(updatedResearch[index]);
+      updatedResearch[index] = {
+        ...currentItem,
+        [fieldName]: value,
+      };
+      return { ...prev, researchAndPublications: updatedResearch };
+    });
+  };
+
+  const addResearchField = () =>
+    addStructuredField(
+      "researchAndPublications",
+      createEmptyResearchItem,
+      setResearchKeys,
+      nextResearchKeyRef,
+      "research"
+    );
+
+  const removeResearchField = (index) =>
+    removeStructuredField("researchAndPublications", index, setResearchKeys);
+
+  const clearResearchFile = (index, rowKey) => {
+    handleResearchChange(index, "image", null);
+    setResearchFileResetKeys((prev) => ({
+      ...prev,
+      [rowKey]: (prev[rowKey] || 0) + 1,
+    }));
+  };
+
+  const handleMembershipChange = (index, fieldName, value) => {
+    setFormState((prev) => {
+      const updatedMemberships = [...prev.professionalMemberships];
+      const currentItem = normalizeMembershipItem(updatedMemberships[index]);
+      updatedMemberships[index] = {
+        ...currentItem,
+        [fieldName]: value,
+      };
+      return { ...prev, professionalMemberships: updatedMemberships };
+    });
+  };
+
+  const addMembershipField = () =>
+    addStructuredField(
+      "professionalMemberships",
+      createEmptyMembershipItem,
+      setMembershipKeys,
+      nextMembershipKeyRef,
+      "membership"
+    );
+
+  const removeMembershipField = (index) =>
+    removeStructuredField(
+      "professionalMemberships",
+      index,
+      setMembershipKeys
+    );
+
   const onSubmit = async (e, data) => {
     e.preventDefault();
     setIsSubmitted(true);
@@ -346,14 +790,117 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
           );
         }
         if (submitData.education) {
-          submitData.education = submitData.education.filter(
-            (edu) => edu.trim() !== ""
-          );
+          submitData.education = submitData.education
+            .map((edu) => {
+              const normalized = normalizeEducationItem(edu);
+              return {
+                educationType: normalized.educationType.trim(),
+                institutionName: normalized.institutionName.trim(),
+                year: normalized.year.trim(),
+                file: normalized.file || null,
+              };
+            })
+            .filter(
+              (edu) =>
+                edu.educationType !== "" ||
+                edu.institutionName !== "" ||
+                edu.year !== "" ||
+                Boolean(edu.file)
+            );
         }
         if (submitData.qualification) {
           submitData.qualification = submitData.qualification.filter(
             (edu) => edu.trim() !== ""
           );
+        }
+        if (submitData.experienceDescription) {
+          submitData.experienceDescription = submitData.experienceDescription
+            .map((exp) => {
+              const normalized = normalizeExperienceItem(exp);
+              return {
+                designation: normalized.designation.trim(),
+                hospitalName: normalized.hospitalName.trim(),
+                location: normalized.location.trim(),
+                fromYear: normalized.fromYear.trim(),
+                toYear: normalized.isCurrent ? "" : normalized.toYear.trim(),
+                isCurrent: Boolean(normalized.isCurrent),
+              };
+            })
+            .filter(
+              (exp) =>
+                exp.designation !== "" ||
+                exp.hospitalName !== "" ||
+                exp.location !== "" ||
+                exp.fromYear !== "" ||
+                exp.toYear !== "" ||
+                exp.isCurrent
+            );
+        }
+        if (submitData.awardsAndAchievements) {
+          submitData.awardsAndAchievements = submitData.awardsAndAchievements
+            .map((award) => {
+              const normalized = normalizeAwardItem(award);
+              return {
+                title: normalized.title.trim(),
+                description: normalized.description.trim(),
+                organization: normalized.organization.trim(),
+                year: normalized.year.trim(),
+              };
+            })
+            .filter(
+              (award) =>
+                award.title !== "" ||
+                award.description !== "" ||
+                award.organization !== "" ||
+                award.year !== ""
+            );
+        }
+        if (submitData.researchAndPublications) {
+          submitData.researchAndPublications =
+            submitData.researchAndPublications
+              .map((research) => {
+                const normalized = normalizeResearchItem(research);
+                return {
+                  journal: normalized.journal.trim(),
+                  published: normalized.published.trim(),
+                  publicationLink: normalized.publicationLink.trim(),
+                  description: normalized.description.trim(),
+                  showOnUI: Boolean(normalized.showOnUI),
+                  image: normalized.image || null,
+                };
+              })
+              .filter(
+                (research) =>
+                  research.journal !== "" ||
+                  research.published !== "" ||
+                  research.publicationLink !== "" ||
+                  research.description !== "" ||
+                  research.showOnUI ||
+                  Boolean(research.image)
+              );
+        }
+        if (submitData.professionalMemberships) {
+          submitData.professionalMemberships =
+            submitData.professionalMemberships
+              .map((membership) => {
+                const normalized = normalizeMembershipItem(membership);
+                return {
+                  ...(normalized.membershipID != null
+                    ? { membershipID: normalized.membershipID }
+                    : {}),
+                  abbreviation: normalized.abbreviation.trim(),
+                  organizationName: normalized.organizationName.trim(),
+                };
+              })
+              .filter(
+                (membership) =>
+                  membership.abbreviation !== "" ||
+                  membership.organizationName !== ""
+              )
+              .map((membership, index) => ({
+                ...membership,
+                displayOrder: index + 1,
+              }));
         }
         if (submitData.opTimings) {
           submitData.opTimings = submitData.opTimings.filter(
@@ -821,71 +1368,154 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                     </Col>
                   </Row>
                   <Row>
-                    <Col md="8 mb-3">
-                      <Label>Education</Label>
-                      {formState.education.map((field, index) => (
-                        <Fragment key={index}>
-                          <div className="d-flex align-items-center mb-2">
-                            <Input
-                              // className={`form-control${
-                              //   formErrors.education[index]
-                              //     ? " is-invalid"
-                              //     : ""
-                              // }`}
-                              className="form-control"
-                              type="text"
-                              placeholder={
-                                "Enter Education Qualification " +
-                                Number(index + 1)
-                              }
-                              name={`education${index}`}
-                              value={field}
-                              onChange={(e) =>
-                                handleArrayChange(
-                                  "education",
-                                  index,
-                                  e.target.value
-                                )
-                              }
-                              invalid={!!formErrors.education[index]}
-                            />
-                            &nbsp;&nbsp;
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: index === 0 ? "green" : "red",
-                              }}
-                              onClick={
-                                index === 0
-                                  ? () => {
-                                    addArrayField("education");
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      education: [
-                                        ...(prev.education || []),
-                                        "",
-                                      ],
-                                    }));
+                    <Col md="12 mb-3">
+                      <Label className="form-label">Education</Label>
+                      {formState.education.map((field, index) => {
+                        const rowKey = educationKeys[index] || `edu-fallback-${index}`;
+                        const eduItem = normalizeEducationItem(field);
+
+                        return (
+                          <div
+                            key={rowKey}
+                            className="border rounded-3 p-3 mb-2 bg-light"
+                          >
+                            <Row className="g-2 align-items-start">
+                              <Col md="3" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`educationType${index}`}
+                                >
+                                  Education Type
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`educationType${index}`}
+                                  name={`educationType${index}`}
+                                  placeholder="e.g., MBBS, MD, Fellowship"
+                                  value={eduItem.educationType || ""}
+                                  onChange={(e) =>
+                                    handleEducationChange(
+                                      index,
+                                      "educationType",
+                                      e.target.value
+                                    )
                                   }
-                                  : () => {
-                                    removeArrayField("education", index);
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      education: (
-                                        prev.education || []
-                                      ).filter((_, i) => i !== index),
-                                    }));
+                                />
+                              </Col>
+                              <Col md="3" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`institutionName${index}`}
+                                >
+                                  Institution / College Name
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`institutionName${index}`}
+                                  name={`institutionName${index}`}
+                                  placeholder="Enter institution or college name"
+                                  value={eduItem.institutionName || ""}
+                                  onChange={(e) =>
+                                    handleEducationChange(
+                                      index,
+                                      "institutionName",
+                                      e.target.value
+                                    )
                                   }
-                              }
-                            >
-                              {index === 0 ? <PlusSquare /> : <MinusSquare />}
-                            </span>
+                                />
+                              </Col>
+                              <Col md="2" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`educationYear${index}`}
+                                >
+                                  Year
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  inputMode="numeric"
+                                  id={`educationYear${index}`}
+                                  name={`educationYear${index}`}
+                                  placeholder="e.g., 2018"
+                                  value={eduItem.year || ""}
+                                  onChange={(e) =>
+                                    handleEducationChange(
+                                      index,
+                                      "year",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="3" sm="10">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`educationFile${index}`}
+                                >
+                                  Certificate / Document
+                                </Label>
+                                <Input
+                                  key={`educationFile-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
+                                  className="form-control"
+                                  type="file"
+                                  id={`educationFile${index}`}
+                                  name={`educationFile${index}`}
+                                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                  onChange={(e) =>
+                                    handleEducationChange(
+                                      index,
+                                      "file",
+                                      e.target.files?.[0] || null
+                                    )
+                                  }
+                                />
+                                {renderFileStatus(eduItem.file, () =>
+                                  clearEducationFile(index, rowKey)
+                                )}
+                              </Col>
+                              <Col
+                                md="1"
+                                sm="2"
+                                className="d-flex flex-column align-items-md-center"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center justify-content-md-center"
+                                  style={{ height: "38px" }}
+                                >
+                                  <span
+                                    style={{
+                                      cursor: "pointer",
+                                      color: index === 0 ? "green" : "red",
+                                    }}
+                                    title={
+                                      index === 0
+                                        ? "Add Education"
+                                        : "Remove Education"
+                                    }
+                                    onClick={
+                                      index === 0
+                                        ? addEducationField
+                                        : () => removeEducationField(index)
+                                    }
+                                  >
+                                    {index === 0 ? (
+                                      <PlusSquare />
+                                    ) : (
+                                      <MinusSquare />
+                                    )}
+                                  </span>
+                                </div>
+                              </Col>
+                            </Row>
                           </div>
-                          {/* <ValidationAlert
-                            error={formErrors.education[index]}
-                          /> */}
-                        </Fragment>
-                      ))}
+                        );
+                      })}
                     </Col>
                   </Row>
                   <Row>
@@ -957,72 +1587,715 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                   </Row>
                   <Row>
                     <Col md="12 mb-3">
-                      <Label className="form-label" for="experienceDescription">
-                        Experience - Description
-                      </Label>
-                      <HTMLTextEditor
-                        name="experienceDescription"
-                        state={formState.experienceDescription}
-                        handleChange={(value) =>
-                          handleQuillChange("experienceDescription", value)
-                        }
-                        placeholder="Enter experience description"
-                        onBlur={() => handleQuillBlur("experienceDescription")}
-                      // errors={
-                      //   formErrors.experienceDescription && (
-                      //     <div className="text-danger">
-                      //       {formErrors.experienceDescription}
-                      //     </div>
-                      //   )
-                      // }
-                      />
+                      <Label className="form-label">Experience</Label>
+                      {formState.experienceDescription?.map((field, index) => {
+                        const rowKey =
+                          experienceKeys[index] || `exp-fallback-${index}`;
+                        const expItem = normalizeExperienceItem(field);
+                        const toYearOptions = expItem.fromYear
+                          ? YEAR_OPTIONS.filter(
+                              (year) => Number(year) >= Number(expItem.fromYear)
+                            )
+                          : YEAR_OPTIONS;
+
+                        return (
+                          <div
+                            key={rowKey}
+                            className="border rounded-3 p-3 mb-2 bg-light"
+                          >
+                            <Row className="g-2 align-items-start">
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`experienceDesignation${index}`}
+                                >
+                                  Designation
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`experienceDesignation${index}`}
+                                  name={`experienceDesignation${index}`}
+                                  placeholder="e.g., Senior Consultant"
+                                  value={expItem.designation || ""}
+                                  onChange={(e) =>
+                                    handleExperienceChange(
+                                      index,
+                                      "designation",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`experienceHospitalName${index}`}
+                                >
+                                  Hospital Name
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`experienceHospitalName${index}`}
+                                  name={`experienceHospitalName${index}`}
+                                  placeholder="Enter hospital name"
+                                  value={expItem.hospitalName || ""}
+                                  onChange={(e) =>
+                                    handleExperienceChange(
+                                      index,
+                                      "hospitalName",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="3" sm="10">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`experienceLocation${index}`}
+                                >
+                                  Location
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`experienceLocation${index}`}
+                                  name={`experienceLocation${index}`}
+                                  placeholder="Enter location"
+                                  value={expItem.location || ""}
+                                  onChange={(e) =>
+                                    handleExperienceChange(
+                                      index,
+                                      "location",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col
+                                md="1"
+                                sm="2"
+                                className="d-flex flex-column align-items-md-center"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center justify-content-md-center"
+                                  style={{ height: "38px" }}
+                                >
+                                  <span
+                                    style={{
+                                      cursor: "pointer",
+                                      color: index === 0 ? "green" : "red",
+                                    }}
+                                    title={
+                                      index === 0
+                                        ? "Add Experience"
+                                        : "Remove Experience"
+                                    }
+                                    onClick={
+                                      index === 0
+                                        ? addExperienceField
+                                        : () => removeExperienceField(index)
+                                    }
+                                  >
+                                    {index === 0 ? (
+                                      <PlusSquare />
+                                    ) : (
+                                      <MinusSquare />
+                                    )}
+                                  </span>
+                                </div>
+                              </Col>
+                              <Col md="4" sm="6">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`experienceFromYear${index}`}
+                                >
+                                  From Year
+                                </Label>
+                                <Input
+                                  className="form-control digits"
+                                  type="select"
+                                  id={`experienceFromYear${index}`}
+                                  name={`experienceFromYear${index}`}
+                                  value={expItem.fromYear || ""}
+                                  onChange={(e) =>
+                                    handleExperienceChange(
+                                      index,
+                                      "fromYear",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  <option value="">Select From Year</option>
+                                  {YEAR_OPTIONS.map((year) => (
+                                    <option key={year} value={year}>
+                                      {year}
+                                    </option>
+                                  ))}
+                                </Input>
+                              </Col>
+                              <Col md="4" sm="6">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`experienceToYear${index}`}
+                                >
+                                  To Year
+                                </Label>
+                                <Input
+                                  className="form-control digits"
+                                  type="select"
+                                  id={`experienceToYear${index}`}
+                                  name={`experienceToYear${index}`}
+                                  value={
+                                    expItem.isCurrent
+                                      ? ""
+                                      : expItem.toYear || ""
+                                  }
+                                  disabled={Boolean(expItem.isCurrent)}
+                                  onChange={(e) =>
+                                    handleExperienceChange(
+                                      index,
+                                      "toYear",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  <option value="">
+                                    {expItem.isCurrent
+                                      ? "Present"
+                                      : "Select To Year"}
+                                  </option>
+                                  {toYearOptions.map((year) => (
+                                    <option key={year} value={year}>
+                                      {year}
+                                    </option>
+                                  ))}
+                                </Input>
+                              </Col>
+                              <Col
+                                md="3"
+                                sm="12"
+                                className="d-flex flex-column"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center gap-2"
+                                  style={{ minHeight: "38px" }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    id={`experienceIsCurrent${index}`}
+                                    name={`experienceIsCurrent${index}`}
+                                    checked={Boolean(expItem.isCurrent)}
+                                    onChange={(e) =>
+                                      handleExperienceChange(
+                                        index,
+                                        "isCurrent",
+                                        e.target.checked
+                                      )
+                                    }
+                                    style={{
+                                      width: "16px",
+                                      height: "16px",
+                                      cursor: "pointer",
+                                      flexShrink: 0,
+                                      accentColor: "var(--theme-default, #7366ff)",
+                                    }}
+                                  />
+                                  <Label
+                                    className="small text-black mb-0 text-nowrap"
+                                    for={`experienceIsCurrent${index}`}
+                                    style={{ cursor: "pointer" }}
+                                  >
+                                    Currently Working
+                                  </Label>
+                                </div>
+                              </Col>
+                            </Row>
+                          </div>
+                        );
+                      })}
                     </Col>
                     <Col md="12 mb-3">
-                      <Label className="form-label" for="awardsAndAchievements">
+                      <Label className="form-label">
                         Awards & Achievements
                       </Label>
-                      <HTMLTextEditor
-                        name="awardsAndAchievements"
-                        state={formState.awardsAndAchievements}
-                        handleChange={(value) =>
-                          handleQuillChange("awardsAndAchievements", value)
-                        }
-                        placeholder="Enter awards and achievements"
-                        onBlur={() => handleQuillBlur("awardsAndAchievements")}
-                      // errors={
-                      //   formErrors.awardsAndAchievements && (
-                      //     <div className="text-danger">
-                      //       {formErrors.awardsAndAchievements}
-                      //     </div>
-                      //   )
-                      // }
-                      />
+                      {formState.awardsAndAchievements.map((field, index) => {
+                        const rowKey =
+                          awardKeys[index] || `award-fallback-${index}`;
+                        const awardItem = normalizeAwardItem(field);
+
+                        return (
+                          <div
+                            key={rowKey}
+                            className="border rounded-3 p-3 mb-2 bg-light"
+                          >
+                            <Row className="g-2 align-items-start">
+                              <Col md="3" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`awardTitle${index}`}
+                                >
+                                  Title
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`awardTitle${index}`}
+                                  name={`awardTitle${index}`}
+                                  placeholder="Enter award title"
+                                  value={awardItem.title || ""}
+                                  onChange={(e) =>
+                                    handleAwardChange(
+                                      index,
+                                      "title",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="3" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`awardDescription${index}`}
+                                >
+                                  Description
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`awardDescription${index}`}
+                                  name={`awardDescription${index}`}
+                                  placeholder="Enter description"
+                                  value={awardItem.description || ""}
+                                  onChange={(e) =>
+                                    handleAwardChange(
+                                      index,
+                                      "description",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="3" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`awardOrganization${index}`}
+                                >
+                                  Organization
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`awardOrganization${index}`}
+                                  name={`awardOrganization${index}`}
+                                  placeholder="Enter organization"
+                                  value={awardItem.organization || ""}
+                                  onChange={(e) =>
+                                    handleAwardChange(
+                                      index,
+                                      "organization",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="2" sm="10">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`awardYear${index}`}
+                                >
+                                  Year
+                                </Label>
+                                <Input
+                                  className="form-control digits"
+                                  type="select"
+                                  id={`awardYear${index}`}
+                                  name={`awardYear${index}`}
+                                  value={awardItem.year || ""}
+                                  onChange={(e) =>
+                                    handleAwardChange(
+                                      index,
+                                      "year",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  <option value="">Select Year</option>
+                                  {YEAR_OPTIONS.map((year) => (
+                                    <option key={year} value={year}>
+                                      {year}
+                                    </option>
+                                  ))}
+                                </Input>
+                              </Col>
+                              <Col
+                                md="1"
+                                sm="2"
+                                className="d-flex flex-column align-items-md-center"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center justify-content-md-center"
+                                  style={{ height: "38px" }}
+                                >
+                                  <span
+                                    style={{
+                                      cursor: "pointer",
+                                      color: index === 0 ? "green" : "red",
+                                    }}
+                                    title={
+                                      index === 0
+                                        ? "Add Award"
+                                        : "Remove Award"
+                                    }
+                                    onClick={
+                                      index === 0
+                                        ? addAwardField
+                                        : () => removeAwardField(index)
+                                    }
+                                  >
+                                    {index === 0 ? (
+                                      <PlusSquare />
+                                    ) : (
+                                      <MinusSquare />
+                                    )}
+                                  </span>
+                                </div>
+                              </Col>
+                            </Row>
+                          </div>
+                        );
+                      })}
                     </Col>
                     <Col md="12 mb-3">
-                      <Label
-                        className="form-label"
-                        for="researchAndPublications"
-                      >
+                      <Label className="form-label">
                         Research & Publications
                       </Label>
-                      <HTMLTextEditor
-                        name="researchAndPublications"
-                        state={formState.researchAndPublications}
-                        handleChange={(value) =>
-                          handleQuillChange("researchAndPublications", value)
-                        }
-                        placeholder="Enter research and publications"
-                        onBlur={() =>
-                          handleQuillBlur("researchAndPublications")
-                        }
-                      // errors={
-                      //   formErrors.researchAndPublications && (
-                      //     <div className="text-danger">
-                      //       {formErrors.researchAndPublications}
-                      //     </div>
-                      //   )
-                      // }
-                      />
+                      {formState.researchAndPublications?.map((field, index) => {
+                        const rowKey =
+                          researchKeys[index] || `research-fallback-${index}`;
+                        const researchItem = normalizeResearchItem(field);
+
+                        return (
+                          <div
+                            key={rowKey}
+                            className="border rounded-3 p-3 mb-2 bg-light"
+                          >
+                            <Row className="g-2 align-items-start">
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`researchJournal${index}`}
+                                >
+                                  Journal
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`researchJournal${index}`}
+                                  name={`researchJournal${index}`}
+                                  placeholder="Enter journal name"
+                                  value={researchItem.journal || ""}
+                                  onChange={(e) =>
+                                    handleResearchChange(
+                                      index,
+                                      "journal",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`researchPublished${index}`}
+                                >
+                                  Published
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`researchPublished${index}`}
+                                  name={`researchPublished${index}`}
+                                  placeholder="e.g., 2024 or Jan 2024"
+                                  value={researchItem.published || ""}
+                                  onChange={(e) =>
+                                    handleResearchChange(
+                                      index,
+                                      "published",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="3" sm="10">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`researchPublicationLink${index}`}
+                                >
+                                  Publication Link
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`researchPublicationLink${index}`}
+                                  name={`researchPublicationLink${index}`}
+                                  placeholder="Enter publication link"
+                                  value={researchItem.publicationLink || ""}
+                                  onChange={(e) =>
+                                    handleResearchChange(
+                                      index,
+                                      "publicationLink",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col
+                                md="1"
+                                sm="2"
+                                className="d-flex flex-column align-items-md-center"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center justify-content-md-center"
+                                  style={{ height: "38px" }}
+                                >
+                                  <span
+                                    style={{
+                                      cursor: "pointer",
+                                      color: index === 0 ? "green" : "red",
+                                    }}
+                                    title={
+                                      index === 0
+                                        ? "Add Research & Publication"
+                                        : "Remove Research & Publication"
+                                    }
+                                    onClick={
+                                      index === 0
+                                        ? addResearchField
+                                        : () => removeResearchField(index)
+                                    }
+                                  >
+                                    {index === 0 ? (
+                                      <PlusSquare />
+                                    ) : (
+                                      <MinusSquare />
+                                    )}
+                                  </span>
+                                </div>
+                              </Col>
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`researchDescription${index}`}
+                                >
+                                  Description
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`researchDescription${index}`}
+                                  name={`researchDescription${index}`}
+                                  placeholder="Enter description"
+                                  value={researchItem.description || ""}
+                                  onChange={(e) =>
+                                    handleResearchChange(
+                                      index,
+                                      "description",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`researchImage${index}`}
+                                >
+                                  Image
+                                </Label>
+                                <Input
+                                  key={`researchImage-${rowKey}-${researchFileResetKeys[rowKey] || 0}`}
+                                  className="form-control"
+                                  type="file"
+                                  id={`researchImage${index}`}
+                                  name={`researchImage${index}`}
+                                  accept="image/*"
+                                  onChange={(e) =>
+                                    handleResearchChange(
+                                      index,
+                                      "image",
+                                      e.target.files?.[0] || null
+                                    )
+                                  }
+                                />
+                                {renderFileStatus(researchItem.image, () =>
+                                  clearResearchFile(index, rowKey)
+                                )}
+                              </Col>
+                              <Col
+                                md="3"
+                                sm="12"
+                                className="d-flex flex-column"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center gap-2"
+                                  style={{ minHeight: "38px" }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    id={`researchShowOnUI${index}`}
+                                    name={`researchShowOnUI${index}`}
+                                    checked={Boolean(researchItem.showOnUI)}
+                                    onChange={(e) =>
+                                      handleResearchChange(
+                                        index,
+                                        "showOnUI",
+                                        e.target.checked
+                                      )
+                                    }
+                                    style={{
+                                      width: "16px",
+                                      height: "16px",
+                                      cursor: "pointer",
+                                      flexShrink: 0,
+                                      accentColor:
+                                        "var(--theme-default, #7366ff)",
+                                    }}
+                                  />
+                                  <Label
+                                    className="small text-black mb-0 text-nowrap"
+                                    for={`researchShowOnUI${index}`}
+                                    style={{ cursor: "pointer" }}
+                                  >
+                                    Show on UI
+                                  </Label>
+                                </div>
+                              </Col>
+                            </Row>
+                          </div>
+                        );
+                      })}
+                    </Col>
+                    <Col md="12 mb-3">
+                      <Label className="form-label">
+                        Professional Memberships
+                      </Label>
+                      {formState.professionalMemberships.map((field, index) => {
+                        const rowKey =
+                          membershipKeys[index] ||
+                          `membership-fallback-${index}`;
+                        const membershipItem = normalizeMembershipItem(field);
+
+                        return (
+                          <div
+                            key={rowKey}
+                            className="border rounded-3 p-3 mb-2 bg-light"
+                          >
+                            <Row className="g-2 align-items-start">
+                              <Col md="4" sm="12">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`membershipAbbreviation${index}`}
+                                >
+                                  Abbreviation
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`membershipAbbreviation${index}`}
+                                  name={`membershipAbbreviation${index}`}
+                                  placeholder="e.g., IAA, IAS"
+                                  value={membershipItem.abbreviation || ""}
+                                  onChange={(e) =>
+                                    handleMembershipChange(
+                                      index,
+                                      "abbreviation",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col md="7" sm="10">
+                                <Label
+                                  className="form-label small mb-1 text-black"
+                                  for={`membershipOrganizationName${index}`}
+                                >
+                                  Organization Name
+                                </Label>
+                                <Input
+                                  className="form-control"
+                                  type="text"
+                                  id={`membershipOrganizationName${index}`}
+                                  name={`membershipOrganizationName${index}`}
+                                  placeholder="Enter organization name"
+                                  value={
+                                    membershipItem.organizationName || ""
+                                  }
+                                  onChange={(e) =>
+                                    handleMembershipChange(
+                                      index,
+                                      "organizationName",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </Col>
+                              <Col
+                                md="1"
+                                sm="2"
+                                className="d-flex flex-column align-items-md-center"
+                              >
+                                <Label className="form-label small mb-1 d-none d-md-block">
+                                  &nbsp;
+                                </Label>
+                                <div
+                                  className="d-flex align-items-center justify-content-md-center"
+                                  style={{ height: "38px" }}
+                                >
+                                  <span
+                                    style={{
+                                      cursor: "pointer",
+                                      color: index === 0 ? "green" : "red",
+                                    }}
+                                    title={
+                                      index === 0
+                                        ? "Add Membership"
+                                        : "Remove Membership"
+                                    }
+                                    onClick={
+                                      index === 0
+                                        ? addMembershipField
+                                        : () => removeMembershipField(index)
+                                    }
+                                  >
+                                    {index === 0 ? (
+                                      <PlusSquare />
+                                    ) : (
+                                      <MinusSquare />
+                                    )}
+                                  </span>
+                                </div>
+                              </Col>
+                            </Row>
+                          </div>
+                        );
+                      })}
                     </Col>
                     <Col md="8 mb-3">
                       <Label className="form-label" for="opTimings">
