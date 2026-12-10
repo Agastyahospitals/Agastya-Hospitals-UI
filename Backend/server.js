@@ -16,6 +16,7 @@ const doctorRoutes = require('./routes/doctorRoutes');
 const patientRoutes = require('./routes/patientRoutes');
 const specialityRoutes = require('./routes/specialityRoutes');
 const treatmentRoutes = require('./routes/treatmentRoutes');
+const faqRoutes = require('./routes/faqRoutes');
 const healthPackageRoutes = require('./routes/healthPackageRoutes');
 const subSpecialityRoutes = require('./routes/subSpecialityRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -58,6 +59,7 @@ app.use('/api/patients', patientRoutes);
 app.use('/api/specialities', specialityRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/treatments', treatmentRoutes);
+app.use('/api/faqs', faqRoutes);
 app.use('/api/technologies', technologyRoutes);
 
 app.use('/api/auth', authRoutes);
