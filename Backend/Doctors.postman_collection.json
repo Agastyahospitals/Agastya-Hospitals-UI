@@ -1,0 +1,126 @@
+{
+  "info": {
+    "_postman_id": "bd2325f2-3f21-4236-a4af-3aa2f65763c4",
+    "name": "Doctors API",
+    "description": "Local doctor API requests using the structured education, experience, awards, memberships, and publications fields.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get doctors",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:3000/api/doctors",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"]
+        }
+      }
+    },
+    {
+      "name": "Get doctor by ID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:3000/api/doctors?doctorID=3",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"],
+          "query": [
+            {
+              "key": "doctorID",
+              "value": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create doctor (new structured fields)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Dr Example Doctor\",\n  \"countryCode\": \"+91\",\n  \"mobile\": \"9876543210\",\n  \"email\": \"doctor@example.com\",\n  \"medicalRegNumber\": \"REG12345\",\n  \"designation\": \"Consultant Surgeon\",\n  \"departmentID\": 29,\n  \"speciality\": [42],\n  \"yearsOfExperience\": \"10+\",\n  \"languagesKnown\": [\"English\", \"Telugu\"],\n  \"expertise\": \"Clinical expertise description\",\n  \"servicesOffered\": [\"Consultation\", \"Surgery\"],\n  \"consultingLocation\": \"Hyderabad\",\n  \"education\": [\n    {\n      \"educationType\": \"M.B.B.S\",\n      \"institution\": \"Institution name\",\n      \"year\": \"2005-2010\",\n      \"image\": \"https://example.com/education.webp\"\n    }\n  ],\n  \"qualification\": [\"MBBS\", \"MS Orthopaedics\"],\n  \"experienceDescription\": [\n    {\n      \"experienceID\": 1,\n      \"fromYear\": 2010,\n      \"toYear\": 2011,\n      \"designation\": \"Junior Consultant\",\n      \"hospitalName\": \"Hospital name\",\n      \"location\": \"Hyderabad\",\n      \"isCurrent\": false,\n      \"displayOrder\": 1\n    }\n  ],\n  \"awardsAndAchievements\": [\n    {\n      \"achievementID\": 1,\n      \"title\": \"Award title\",\n      \"description\": \"Award description\",\n      \"organization\": \"Organization name\",\n      \"year\": 2010,\n      \"displayOrder\": 1\n    }\n  ],\n  \"professionalMemberships\": [\n    {\n      \"membershipID\": 1,\n      \"abbreviation\": \"IAA\",\n      \"organizationName\": \"Indian Arthroplasty Association\",\n      \"displayOrder\": 1\n    }\n  ],\n  \"researchAndPublications\": [\n    {\n      \"publicationID\": 1,\n      \"image\": \"https://example.com/publication.webp\",\n      \"description\": \"Publication description\",\n      \"journal\": \"Journal name\",\n      \"published\": \"2019\",\n      \"publicationLink\": \"https://example.com/publication\",\n      \"showOnUI\": true,\n      \"displayOrder\": 1\n    }\n  ],\n  \"opTimings\": [\"9 AM - 6 PM\"],\n  \"gender\": \"Male\",\n  \"profilePicture\": \"https://example.com/profile.webp\",\n  \"about\": \"Doctor profile description\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/doctors",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"]
+        }
+      }
+    },
+    {
+      "name": "Update doctor structured fields",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"education\": [\n    {\n      \"educationType\": \"M.B.B.S\",\n      \"institution\": \"Institution name\",\n      \"year\": \"2005-2010\",\n      \"image\": \"https://example.com/education.webp\"\n    }\n  ],\n  \"experienceDescription\": [\n    {\n      \"experienceID\": 1,\n      \"fromYear\": 2010,\n      \"toYear\": 2011,\n      \"designation\": \"Junior Consultant\",\n      \"hospitalName\": \"Hospital name\",\n      \"location\": \"Hyderabad\",\n      \"isCurrent\": false,\n      \"displayOrder\": 1\n    }\n  ],\n  \"awardsAndAchievements\": [\n    {\n      \"achievementID\": 1,\n      \"title\": \"Award title\",\n      \"description\": \"Award description\",\n      \"organization\": \"Organization name\",\n      \"year\": 2010,\n      \"displayOrder\": 1\n    }\n  ],\n  \"professionalMemberships\": [\n    {\n      \"membershipID\": 1,\n      \"abbreviation\": \"IAA\",\n      \"organizationName\": \"Indian Arthroplasty Association\",\n      \"displayOrder\": 1\n    }\n  ],\n  \"researchAndPublications\": [\n    {\n      \"publicationID\": 1,\n      \"image\": \"https://example.com/publication.webp\",\n      \"description\": \"Publication description\",\n      \"journal\": \"Journal name\",\n      \"published\": \"2019\",\n      \"publicationLink\": \"https://example.com/publication\",\n      \"showOnUI\": true,\n      \"displayOrder\": 1\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/doctors?doctorID=3",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"],
+          "query": [
+            {
+              "key": "doctorID",
+              "value": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete doctor",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "http://localhost:3000/api/doctors?doctorID=3",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"],
+          "query": [
+            {
+              "key": "doctorID",
+              "value": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete doctors in bulk",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "http://localhost:3000/api/doctors/bulk/3,4",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors", "bulk", "3,4"]
+        }
+      }
+    }
+  ]
+}
