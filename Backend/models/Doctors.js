@@ -1,5 +1,50 @@
 const mongoose = require('mongoose');
 
+const educationSchema = new mongoose.Schema({
+  educationType: { type: String },
+  institution: { type: String },
+  year: { type: String },
+  image: { type: String, default: '' }
+}, { _id: false });
+
+const experienceSchema = new mongoose.Schema({
+  experienceID: { type: Number },
+  fromYear: { type: Number },
+  toYear: { type: Number },
+  designation: { type: String },
+  hospitalName: { type: String },
+  location: { type: String },
+  isCurrent: { type: Boolean, default: false },
+  displayOrder: { type: Number }
+}, { _id: false });
+
+const achievementSchema = new mongoose.Schema({
+  achievementID: { type: Number },
+  title: { type: String },
+  description: { type: String },
+  organization: { type: String, default: '' },
+  year: { type: Number },
+  displayOrder: { type: Number }
+}, { _id: false });
+
+const professionalMembershipSchema = new mongoose.Schema({
+  membershipID: { type: Number },
+  abbreviation: { type: String },
+  organizationName: { type: String },
+  displayOrder: { type: Number }
+}, { _id: false });
+
+const publicationSchema = new mongoose.Schema({
+  publicationID: { type: Number },
+  image: { type: String, default: '' },
+  description: { type: String },
+  journal: { type: String },
+  published: { type: String },
+  publicationLink: { type: String },
+  showOnUI: { type: Boolean, default: true },
+  displayOrder: { type: Number }
+}, { _id: false });
+
 const doctorSchema = new mongoose.Schema({
   doctorID: { type: Number, required: true, unique: true },
   fullName: { type: String, required: true },
@@ -15,11 +60,12 @@ const doctorSchema = new mongoose.Schema({
   expertise: { type: String }, 
   servicesOffered: { type: [String] },
   consultingLocation: { type: String },
-  education: { type: [String] },
+  education: { type: [educationSchema], default: [] },
   qualification: { type: [String] },
-  experienceDescription: { type: String }, 
-  awardsAndAchievements: { type: String }, 
-  researchAndPublications: { type: String },
+  experienceDescription: { type: [experienceSchema], default: [] },
+  awardsAndAchievements: { type: [achievementSchema], default: [] },
+  professionalMemberships: { type: [professionalMembershipSchema], default: [] },
+  researchAndPublications: { type: [publicationSchema], default: [] },
   opTimings: { type: [String] },
   gender: { type: String, enum: ['Male', 'Female', 'Others'] },
   profilePicture: { type: String, default: null },

@@ -28,6 +28,33 @@ const normalizeArray = (value) => {
   return [];
 };
 
+const normalizeStructuredArray = (value, fieldName, errors) => {
+  if (Array.isArray(value)) {
+    if (value.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+      return value;
+    }
+    errors.push(`${fieldName} must contain only objects`);
+    return [];
+  }
+  if (value === undefined || value === null || value === "") return [];
+  if (typeof value !== "string") {
+    errors.push(`${fieldName} must be an array of objects`);
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+      return parsed;
+    }
+  } catch (_) {
+    // Report malformed structured form-data as a validation error below.
+  }
+
+  errors.push(`${fieldName} must be a JSON array of objects`);
+  return [];
+};
+
 // Validate and normalize doctor input
 const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
   const errors = [];
@@ -43,13 +70,32 @@ const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
     if (!normalizedDoc.departmentID) errors.push("departmentID is required");
   }
 
-  // Normalize array fields
-  normalizedDoc.languagesKnown = normalizeArray(doc.languagesKnown);
-  normalizedDoc.servicesOffered = normalizeArray(doc.servicesOffered);
-  normalizedDoc.education = normalizeArray(doc.education);
-  normalizedDoc.qualification = normalizeArray(doc.qualification);
-  normalizedDoc.opTimings = normalizeArray(doc.opTimings);
-  normalizedDoc.speciality = normalizeArray(doc.speciality);
+  // Normalize array fields supplied by the request; partial updates leave other fields unchanged.
+  const stringArrayFields = [
+    "languagesKnown",
+    "servicesOffered",
+    "qualification",
+    "opTimings",
+    "speciality",
+  ];
+  for (const field of stringArrayFields) {
+    if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
+      normalizedDoc[field] = normalizeArray(doc[field]);
+    }
+  }
+
+  const structuredArrayFields = [
+    "education",
+    "experienceDescription",
+    "awardsAndAchievements",
+    "professionalMemberships",
+    "researchAndPublications",
+  ];
+  for (const field of structuredArrayFields) {
+    if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
+      normalizedDoc[field] = normalizeStructuredArray(doc[field], field, errors);
+    }
+  }
 
   // Validate email
   if (
@@ -251,7 +297,7 @@ exports.updateDoctor = async (req, res) => {
       normalizedDoc.profilePicture = getFileUrl(req.files.profilePicture);
     }
 
-    const result = await Doctor.updateOne(filter, { $set: normalizedDoc });
+    const result = await Doctor.updateOne(filter, { $set: normalizedDoc }, { runValidators: true });
 
     if (result.matchedCount === 0) {
       return res.status(404).json({ success: false, message: "No doctor found to update" });
