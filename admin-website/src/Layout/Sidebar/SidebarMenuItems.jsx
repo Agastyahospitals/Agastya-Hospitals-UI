@@ -1,10 +1,29 @@
-import React, { Fragment, useContext, useState } from "react";
+import React, { Fragment, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import SvgIcon from "../../Components/Common/Component/SvgIcon";
 import CustomizerContext from "../../_helper/Customizer";
 import { MENUITEMS } from "./Menu";
 
+const normalizePath = (path = "") => path.replace(/\/+$/, "") || "/";
+
+const isPathMatch = (itemPath, currentPath) => {
+  if (!itemPath) return false;
+  const target = normalizePath(itemPath);
+  const current = normalizePath(currentPath);
+  return current === target || current.startsWith(`${target}/`);
+};
+
+const isMenuItemActive = (item, currentPath) => {
+  if (!item) return false;
+  if (item.path && isPathMatch(item.path, currentPath)) {
+    return true;
+  }
+  if (Array.isArray(item.children)) {
+    return item.children.some((child) => isMenuItemActive(child, currentPath));
+  }
+  return false;
+};
 
 const SidebarMenuItems = ({
   setMainMenu,
@@ -12,13 +31,10 @@ const SidebarMenuItems = ({
   setNavActive,
   activeClass,
 }) => {
-  const [activeTab, setActiveTab] = useState("Dashboard");
   const { layout } = useContext(CustomizerContext);
   const layout1 = localStorage.getItem("sidebar_layout") || layout;
-
-  const id = window.location.pathname.split("/").pop();
-  const layoutId = id;
-  const CurrentPath = window.location.pathname;
+  const location = useLocation();
+  const CurrentPath = location.pathname;
 
   const { t } = useTranslation();
   const toggletNavActive = (item) => {
@@ -102,8 +118,11 @@ const SidebarMenuItems = ({
               {menuItem.type === "sub" ? (
                 <a
                   href="javascript"
-                  className={`sidebar-link sidebar-title ${activeTab === menuItem.title ? "active" : ""
-                    } ${menuItem.active && "active"}`}
+                  className={`sidebar-link sidebar-title ${
+                    menuItem.active || isMenuItemActive(menuItem, CurrentPath)
+                      ? "active"
+                      : ""
+                  }`}
                   onClick={(event) => {
                     event.preventDefault();
                     setNavActive(menuItem);
@@ -141,10 +160,9 @@ const SidebarMenuItems = ({
               {menuItem.type === "link" ? (
                 <Link
                   to={menuItem.path}
-                  className={`sidebar-link sidebar-title link-nav  ${CurrentPath.includes(menuItem.title.toLowerCase())
-                    ? "active"
-                    : ""
-                    }`}
+                  className={`sidebar-link sidebar-title link-nav ${
+                    isMenuItemActive(menuItem, CurrentPath) ? "active" : ""
+                  }`}
                   onClick={() => toggletNavActive(menuItem)}
                 >
                   <SvgIcon
@@ -174,7 +192,7 @@ const SidebarMenuItems = ({
                   style={
                     layout1 !== "compact-sidebar compact-small"
                       ? menuItem?.active ||
-                        CurrentPath.includes(menuItem?.title?.toLowerCase())
+                        isMenuItemActive(menuItem, CurrentPath)
                         ? sidebartoogle
                           ? { opacity: 1, transition: "opacity 500ms ease-in" }
                           : { display: "block" }
@@ -188,12 +206,11 @@ const SidebarMenuItems = ({
                         {childrenItem.type === "sub" ? (
                           <a
                             href="javascript"
-                            className={`${CurrentPath.includes(
-                              childrenItem?.title?.toLowerCase()
-                            )
-                              ? "active"
-                              : ""
-                              }`}
+                            className={`${
+                              isMenuItemActive(childrenItem, CurrentPath)
+                                ? "active"
+                                : ""
+                            }`}
                             onClick={(event) => {
                               event.preventDefault();
                               toggletNavActive(childrenItem);
@@ -218,12 +235,11 @@ const SidebarMenuItems = ({
                         {childrenItem.type === "link" ? (
                           <Link
                             to={childrenItem.path}
-                            className={`${CurrentPath.includes(
-                              childrenItem?.title?.toLowerCase()
-                            )
-                              ? "active"
-                              : ""
-                              }`}
+                            className={`${
+                              isMenuItemActive(childrenItem, CurrentPath)
+                                ? "active"
+                                : ""
+                            }`}
                             onClick={() => toggletNavActive(childrenItem)}
                           >
                             {t(childrenItem.title)}
@@ -236,9 +252,8 @@ const SidebarMenuItems = ({
                           <ul
                             className="nav-sub-childmenu submenu-content"
                             style={
-                              CurrentPath.includes(
-                                childrenItem?.title?.toLowerCase()
-                              ) || childrenItem.active
+                              isMenuItemActive(childrenItem, CurrentPath) ||
+                              childrenItem.active
                                 ? { display: "block" }
                                 : { display: "none" }
                             }
@@ -249,12 +264,14 @@ const SidebarMenuItems = ({
                                   {childrenSubItem.type === "link" ? (
                                     <Link
                                       to={childrenSubItem.path}
-                                      className={`${CurrentPath.includes(
-                                        childrenSubItem?.title?.toLowerCase()
-                                      )
-                                        ? "active"
-                                        : ""
-                                        }`}
+                                      className={`${
+                                        isMenuItemActive(
+                                          childrenSubItem,
+                                          CurrentPath
+                                        )
+                                          ? "active"
+                                          : ""
+                                      }`}
                                       onClick={() =>
                                         toggletNavActive(childrenSubItem)
                                       }
