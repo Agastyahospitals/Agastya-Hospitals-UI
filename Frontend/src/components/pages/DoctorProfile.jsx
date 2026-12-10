@@ -1,12 +1,439 @@
-import React, { useRef } from "react";
-import { useEffect } from "react";
-import { useState } from "react";
-import { DOCTORS_API } from "../../api/services";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DOCTORS_API, SLOTS_API } from "../../api/services";
+import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
 import SEO from "../SEO";
+import { FaGraduationCap, FaHeart, FaPhoneAlt } from "react-icons/fa";
+import {
+  FiArrowUpRight,
+  FiChevronDown,
+  FiChevronLeft,
+  FiChevronRight,
+  FiChevronUp,
+  FiClock,
+  FiFileText,
+  FiGlobe,
+  FiUser,
+} from "react-icons/fi";
+import { BsCalendar3, BsCalendar2Check } from "react-icons/bs";
+
+const HospitalBuildingIcon = ({ size = 54 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path
+      d="M14 14C14 11.7909 15.7909 10 18 10H38C40.2091 10 42 11.7909 42 14V54H14V14Z"
+      fill="#9D96A4"
+    />
+    <rect x="22" y="15" width="12" height="12" rx="2.5" fill="#FFFFFF" />
+    <path
+      d="M26.8 17.5H29.2V19.8H31.5V22.2H29.2V24.5H26.8V22.2H24.5V19.8H26.8V17.5Z"
+      fill="#D92652"
+    />
+    <rect x="21" y="45" width="5" height="9" rx="1" fill="#817A8A" />
+    <path
+      d="M28 34C28 32.3431 29.3431 31 31 31H47C48.6569 31 50 32.3431 50 34V54H28V34Z"
+      fill="#EABCE6"
+    />
+    <rect x="32" y="36" width="14" height="2.5" rx="1.25" fill="#F8E1F6" />
+    <rect x="32" y="42" width="8" height="3.5" rx="1" fill="#C44ED1" />
+    <rect x="42" y="42" width="4" height="3.5" rx="1" fill="#C44ED1" />
+    <rect x="36" y="49" width="6" height="5" rx="1" fill="#B941C7" />
+    <rect x="11" y="53" width="42" height="2.5" rx="1.25" fill="#7C7585" />
+  </svg>
+);
+
+const EducationThumbnail = ({ variant }) => {
+  if (variant === "ug") {
+    return (
+      <svg viewBox="0 0 80 86" className="w-full h-full block" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyUg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#8EC5FC" />
+            <stop offset="100%" stopColor="#DCEEFF" />
+          </linearGradient>
+        </defs>
+        <rect width="80" height="86" fill="url(#skyUg)" />
+        <rect x="0" y="70" width="80" height="16" fill="#7FB069" />
+        <rect x="10" y="34" width="60" height="38" fill="#F2DEC0" />
+        <polygon points="10,34 40,20 70,34" fill="#D4B483" />
+        <rect x="33" y="13" width="14" height="9" rx="2" fill="#E6C99B" />
+        <rect x="16" y="40" width="6" height="28" fill="#DFC398" />
+        <rect x="28" y="40" width="6" height="28" fill="#DFC398" />
+        <rect x="46" y="40" width="6" height="28" fill="#DFC398" />
+        <rect x="58" y="40" width="6" height="28" fill="#DFC398" />
+        <rect x="36" y="48" width="8" height="24" rx="4" fill="#5C4033" />
+        <circle cx="8" cy="64" r="9" fill="#588B47" />
+        <circle cx="72" cy="64" r="9" fill="#588B47" />
+      </svg>
+    );
+  }
+  if (variant === "pg") {
+    return (
+      <svg viewBox="0 0 80 86" className="w-full h-full block" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyPg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#6EC1F8" />
+            <stop offset="100%" stopColor="#D7EEFF" />
+          </linearGradient>
+        </defs>
+        <rect width="80" height="86" fill="url(#skyPg)" />
+        <rect x="0" y="72" width="80" height="14" fill="#B5C7D3" />
+        <rect x="8" y="24" width="64" height="50" rx="2" fill="#E6EEF5" />
+        <rect x="12" y="29" width="24" height="41" fill="#5FA8D3" />
+        <rect x="40" y="34" width="28" height="36" fill="#77B6DB" />
+        <line x1="12" y1="39" x2="68" y2="39" stroke="#E6EEF5" strokeWidth="2.5" />
+        <line x1="12" y1="50" x2="68" y2="50" stroke="#E6EEF5" strokeWidth="2.5" />
+        <line x1="12" y1="61" x2="68" y2="61" stroke="#E6EEF5" strokeWidth="2.5" />
+        <rect x="26" y="58" width="12" height="16" fill="#2A628F" />
+        <circle cx="10" cy="70" r="7" fill="#5A9352" />
+      </svg>
+    );
+  }
+  if (variant === "internship") {
+    return (
+      <svg viewBox="0 0 80 86" className="w-full h-full block" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyInt" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#92C9F9" />
+            <stop offset="100%" stopColor="#E4F2FE" />
+          </linearGradient>
+        </defs>
+        <rect width="80" height="86" fill="url(#skyInt)" />
+        <rect x="0" y="70" width="80" height="16" fill="#89A894" />
+        <rect x="8" y="28" width="64" height="44" rx="3" fill="#F4EFEA" />
+        <rect x="12" y="34" width="56" height="12" rx="2" fill="#FFFFFF" />
+        <rect x="18" y="38" width="44" height="2.5" rx="1.2" fill="#637081" />
+        <rect x="24" y="42" width="32" height="2" rx="1" fill="#9AA5B1" />
+        <rect x="16" y="50" width="14" height="18" rx="1.5" fill="#4682A9" />
+        <rect x="33" y="50" width="14" height="22" rx="1.5" fill="#2C5E80" />
+        <rect x="50" y="50" width="14" height="18" rx="1.5" fill="#4682A9" />
+        <circle cx="70" cy="68" r="8" fill="#528A49" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 80 86" className="w-full h-full block" aria-hidden="true">
+      <defs>
+        <linearGradient id="skyFel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#77C3F7" />
+          <stop offset="100%" stopColor="#E0F1FF" />
+        </linearGradient>
+      </defs>
+      <rect width="80" height="86" fill="url(#skyFel)" />
+      <rect x="0" y="68" width="80" height="18" fill="#6FA35D" />
+      <rect x="10" y="30" width="60" height="40" rx="2" fill="#F8FAFC" />
+      <rect x="14" y="36" width="52" height="10" fill="#7FB3D5" />
+      <rect x="14" y="50" width="52" height="10" fill="#7FB3D5" />
+      <line x1="28" y1="36" x2="28" y2="60" stroke="#F8FAFC" strokeWidth="2.5" />
+      <line x1="46" y1="36" x2="46" y2="60" stroke="#F8FAFC" strokeWidth="2.5" />
+      <rect x="33" y="61" width="14" height="9" fill="#3B6E8C" />
+      <circle cx="12" cy="66" r="8" fill="#4E8342" />
+    </svg>
+  );
+};
+
+const DEFAULT_HOSPITAL = "Agastya Hospitals, LB Nagar, Hyderabad";
+
+const getTodayDateStr = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const formatDatePill = (dateInput) => {
+  if (!dateInput) return null;
+  const dateStr = String(dateInput).slice(0, 10);
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return {
+    dateStr,
+    dayLabel: dayNames[d.getDay()],
+    dateNum: String(d.getDate()),
+  };
+};
+
+const normalizeSlotList = (slots) => {
+  if (Array.isArray(slots)) {
+    return slots.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (typeof slots === "string") {
+    return slots.trim().split(/\s+/).filter(Boolean);
+  }
+  return [];
+};
+
+const stripHtml = (html) => {
+  if (!html || typeof html !== "string") return "";
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const isMeaningfulValue = (val) => {
+  if (val === null || val === undefined) return false;
+  const text = stripHtml(String(val)).trim();
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  return !["na", "n/a", "not updated", "not available", "none", "-"].includes(lower);
+};
+
+const extractCleanList = (htmlString) => {
+  if (!htmlString || typeof htmlString !== "string") return [];
+  const cleanItem = (str) =>
+    stripHtml(str)
+      .replace(/^[•·\-–—]\s*/, "")
+      .trim();
+
+  const liMatches = [...htmlString.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]
+    .map((m) => cleanItem(m[1]))
+    .filter(isMeaningfulValue);
+  if (liMatches.length > 0) {
+    return liMatches;
+  }
+
+  return htmlString
+    .replace(/<\/(p|div|br|li)>/gi, "\n")
+    .split(/\n+/)
+    .map(cleanItem)
+    .filter(isMeaningfulValue);
+};
+
+const extractPublicationsList = (htmlString) => {
+  if (!htmlString || typeof htmlString !== "string") return [];
+  const rawChunks = [...htmlString.matchAll(/<(li|p)[^>]*>([\s\S]*?)<\/\1>/gi)].map(
+    (m) => m[2]
+  );
+  const chunks =
+    rawChunks.length > 0
+      ? rawChunks
+      : htmlString.split(/\n+/).filter(Boolean);
+  return chunks
+    .map((chunk) => {
+      const hrefMatch = chunk.match(/href=["']([^"']+)["']/i);
+      const text = stripHtml(chunk).replace(/^[•·\-–—]\s*/, "").trim();
+      if (!isMeaningfulValue(text)) return null;
+      return { text, url: hrefMatch ? hrefMatch[1] : "" };
+    })
+    .filter(Boolean);
+};
+
+const PublicationBanner = ({ item, index }) => {
+  if (item.banner === "kssta") {
+    return (
+      <div className="h-[188px] w-full bg-[#03198a] bg-gradient-to-br from-[#02126e] via-[#041d9c] to-[#082db8] px-4 py-3.5 text-white flex items-center justify-between gap-3 overflow-hidden border-b border-[#edf2f7]">
+        <div className="min-w-0 flex-1">
+          <p className="text-[9.5px] text-white/80 font-medium mb-1.5 truncate m-0">
+            Knee Surgery, Sports Traumatology, Arthroscopy &gt; Article
+          </p>
+          <p className="text-[12.5px] font-bold leading-snug text-white line-clamp-4 mb-2 m-0">
+            {item.bannerHeadline || item.title}
+          </p>
+          <p className="text-[8.5px] text-white/75 m-0">Published: 16 July 2019</p>
+        </div>
+        <div className="w-[76px] shrink-0 flex flex-col items-start">
+          <div className="w-[62px] h-[80px] rounded bg-[#0c3fb8] border border-white/30 p-1.5 flex flex-col justify-between shadow-md mb-1.5">
+            <span className="text-[11px] font-extrabold tracking-tight text-[#7dd3fc] leading-none">
+              KSSTA
+            </span>
+            <span className="text-[6.5px] leading-tight text-white/85">
+              Knee Surgery Sports Traumatology Arthroscopy
+            </span>
+            <div className="h-3 rounded-sm bg-white/15" />
+          </div>
+          <span className="text-[7.5px] leading-tight text-white/85 underline">
+            Knee Surgery, Sports Traumatology, Arthroscopy
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (item.banner === "cureus") {
+    return (
+      <div className="h-[188px] w-full bg-white px-5 py-3.5 flex flex-col justify-between overflow-hidden border-b border-[#edf2f7]">
+        <div className="flex items-center justify-center gap-2 border-b border-[#e2f1ef] pb-2">
+          <span className="w-6 h-6 rounded-full border-2 border-[#0d9488] flex items-center justify-center text-[#0d9488] text-[10px] font-bold">
+            +
+          </span>
+          <div className="text-left">
+            <p className="text-[16px] font-bold text-[#1f2937] leading-none m-0">
+              Cureus
+            </p>
+            <p className="text-[7.5px] text-[#64748b] leading-none mt-0.5 m-0">
+              Publishing Beyond Open Access
+            </p>
+          </div>
+        </div>
+        <p className="text-[9.5px] text-[#0f766e] truncate m-0">
+          {item.bannerMeta || "Cureus · Peer-Reviewed Open Access"}
+        </p>
+        <p className="text-[13px] font-extrabold text-[#111827] leading-snug line-clamp-3 m-0">
+          {item.bannerHeadline || item.title}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[188px] w-full bg-[#eef5fc] px-5 flex flex-col items-center justify-center text-center border-b border-[#edf2f7]">
+      <p className="text-[#0c294a] text-[15px] font-extrabold tracking-wider uppercase m-0">
+        RESEARCH
+      </p>
+      <p className="text-[#64748b] text-[12px] font-medium mt-1 text-center m-0">
+        {item.bannerSubtitle || `Publication ${index + 1}`}
+      </p>
+    </div>
+  );
+};
+
+const MembershipShieldBg = ({ id }) => (
+  <svg
+    viewBox="0 0 300 270"
+    preserveAspectRatio="none"
+    className="absolute inset-0 w-full h-full pointer-events-none"
+    style={{ filter: "drop-shadow(0 8px 18px rgba(1, 58, 84, 0.14))" }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0%" stopColor="#0f7b96" />
+        <stop offset="55%" stopColor="#055974" />
+        <stop offset="100%" stopColor="#003a54" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M16 0 H284 L300 16 V166 L284 206 L150 270 L16 206 L0 166 V16 Z"
+      fill={`url(#${id})`}
+    />
+    <path
+      d="M22 10 H278 L290 22 V163 L276 199 L150 258 L24 199 L10 163 V22 Z"
+      fill="none"
+      stroke="rgba(180, 226, 238, 0.32)"
+      strokeWidth="1.2"
+    />
+  </svg>
+);
+
+const extractAwardsList = (htmlString) => extractCleanList(htmlString);
+
+const TrophyIcon = () => (
+  <svg
+    width="44"
+    height="44"
+    viewBox="0 0 48 48"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="shrink-0"
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="trophyGold" x1="10" y1="6" x2="38" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFE17D" />
+        <stop offset="50%" stopColor="#E6A82E" />
+        <stop offset="100%" stopColor="#B87A14" />
+      </linearGradient>
+      <linearGradient id="trophyRim" x1="14" y1="6" x2="34" y2="10" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFF2B2" />
+        <stop offset="100%" stopColor="#D6951D" />
+      </linearGradient>
+    </defs>
+    {/* Left & right handles */}
+    <path
+      d="M14 11H9C7.9 11 7 11.9 7 13V16C7 19.3 9.7 22 13 22H15"
+      stroke="#C98A1A"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M34 11H39C40.1 11 41 11.9 41 13V16C41 19.3 38.3 22 35 22H33"
+      stroke="#C98A1A"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    {/* Cup body */}
+    <path
+      d="M14 9H34V18C34 23.5228 29.5228 28 24 28C18.4772 28 14 23.5228 14 18V9Z"
+      fill="url(#trophyGold)"
+    />
+    {/* Top rim */}
+    <ellipse cx="24" cy="9" rx="10" ry="2.2" fill="url(#trophyRim)" />
+    {/* Cup highlight */}
+    <path
+      d="M17.5 12V17.5C17.5 21 19.5 23.8 22 25"
+      stroke="#FFF3C4"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      opacity="0.7"
+    />
+    {/* Stem */}
+    <rect x="21.5" y="28" width="5" height="6.5" rx="1" fill="#C48316" />
+    {/* Pedestal */}
+    <path d="M17 34.5H31L33 38.5H15L17 34.5Z" fill="#B57512" />
+    <rect x="13" y="38.5" width="22" height="4.5" rx="1.2" fill="#4A2E14" />
+    <rect x="18" y="39.8" width="12" height="1.8" rx="0.9" fill="#E8B23A" />
+  </svg>
+);
+
+const getUpcomingDates = (count = 5) => {
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dates = [];
+  const today = new Date();
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    dates.push({
+      dateStr: `${year}-${month}-${day}`,
+      dayLabel: dayNames[d.getDay()],
+      dateNum: String(d.getDate()),
+    });
+  }
+  return dates;
+};
+
+const formatSlotDisplay = (slot) => {
+  if (!slot) return { raw: "", time: "", period: "" };
+  const trimmed = String(slot).trim();
+  const amPmMatch = trimmed.match(/^(\d{1,2}:\d{2})\s*(AM|PM)$/i);
+  if (amPmMatch) {
+    return {
+      raw: trimmed,
+      time: amPmMatch[1],
+      period: amPmMatch[2].toUpperCase(),
+    };
+  }
+  const timeMatch = trimmed.match(/^(\d{1,2}):(\d{2})/);
+  if (timeMatch) {
+    let hours = parseInt(timeMatch[1], 10);
+    const mins = timeMatch[2];
+    const period = hours >= 12 ? "PM" : "AM";
+    if (hours === 0) hours = 12;
+    else if (hours > 12) hours -= 12;
+    return {
+      raw: trimmed,
+      time: `${hours}:${mins}`,
+      period,
+    };
+  }
+  return { raw: trimmed, time: trimmed, period: "" };
+};
 
 const findDoctorBySlug = (slug, allDocs) => {
   if (!slug || !Array.isArray(allDocs) || allDocs.length === 0) return null;
@@ -21,14 +448,28 @@ const findDoctorBySlug = (slug, allDocs) => {
 const DoctorProfile = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
   const { doctor: fullName } = useParams();
   const storeDoctors = useSelector((state) => state.doctors?.data);
   const initialDoctor = findDoctorBySlug(fullName, storeDoctors);
 
   const [doctorProfile, setDoctorProfile] = useState(initialDoctor || {});
   const [loading, setLoading] = useState(false);
-  // const doctorID = location.state?.doctorID;
+
+  const defaultUpcomingDates = useMemo(() => getUpcomingDates(5), []);
+  const [selectedHospital, setSelectedHospital] = useState(DEFAULT_HOSPITAL);
+  const [dateOptions, setDateOptions] = useState(defaultUpcomingDates);
+  const [selectedDate, setSelectedDate] = useState(
+    () => defaultUpcomingDates[0]?.dateStr || ""
+  );
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [selectedSlot, setSelectedSlot] = useState("");
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+  const [isAboutExpanded, setIsAboutExpanded] = useState(false);
+  const [membershipIndex, setMembershipIndex] = useState(0);
+  const publicationsScrollRef = useRef(null);
+  const [canScrollPubUp, setCanScrollPubUp] = useState(false);
+  const [canScrollPubDown, setCanScrollPubDown] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -64,6 +505,12 @@ const DoctorProfile = () => {
   };
 
   useEffect(() => {
+    setIsAboutExpanded(false);
+    setMembershipIndex(0);
+    setOpenFaqIndex(0);
+    if (publicationsScrollRef.current) {
+      publicationsScrollRef.current.scrollTop = 0;
+    }
     const cached = findDoctorBySlug(fullName, storeDoctors);
     if (cached) {
       setDoctorProfile(cached);
@@ -74,8 +521,382 @@ const DoctorProfile = () => {
     dispatch(setBreadcrumb(["Home", formattedName.trim()]));
   }, [fullName]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadScheduledDates = async () => {
+      if (!doctorProfile?.doctorID) {
+        setDateOptions(defaultUpcomingDates);
+        setSelectedDate(defaultUpcomingDates[0]?.dateStr || "");
+        return;
+      }
+      try {
+        const res = await axios.get(
+          `${SLOTS_API}?doctorID=${doctorProfile.doctorID}`
+        );
+        if (cancelled) return;
+        const slotDocs = Array.isArray(res.data)
+          ? res.data
+          : res.data?.data || res.data?.value || [];
+        const todayStr = getTodayDateStr();
+        const dateMap = new Map();
+
+        slotDocs.forEach((doc) => {
+          if (doc?.isActive === false) return;
+          (doc?.schedule || []).forEach((block) => {
+            (block?.eachSchedule || []).forEach((entry) => {
+              const dateStr = String(entry?.date || "").slice(0, 10);
+              const slots = [
+                ...normalizeSlotList(entry?.morningSlot),
+                ...normalizeSlotList(entry?.eveningSlot),
+              ];
+              if (dateStr >= todayStr && slots.length > 0 && !dateMap.has(dateStr)) {
+                const pill = formatDatePill(dateStr);
+                if (pill) dateMap.set(dateStr, pill);
+              }
+            });
+          });
+        });
+
+        const scheduledDates = Array.from(dateMap.values()).sort((a, b) =>
+          a.dateStr.localeCompare(b.dateStr)
+        );
+        const nextDates =
+          scheduledDates.length > 0 ? scheduledDates : defaultUpcomingDates;
+        setDateOptions(nextDates);
+        setSelectedDate((prev) =>
+          nextDates.some((d) => d.dateStr === prev)
+            ? prev
+            : nextDates[0]?.dateStr || ""
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setDateOptions(defaultUpcomingDates);
+        }
+      }
+    };
+    loadScheduledDates();
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorProfile?.doctorID, defaultUpcomingDates]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSlots = async () => {
+      if (!doctorProfile?.doctorID || !selectedDate) {
+        setAvailableSlots([]);
+        setSelectedSlot("");
+        return;
+      }
+      setIsLoadingSlots(true);
+      try {
+        const res = await axios.get(
+          `${SLOTS_API}/available?doctorID=${doctorProfile.doctorID}&date=${selectedDate}`
+        );
+        if (cancelled) return;
+        if (res.data?.error) {
+          setAvailableSlots([]);
+          setSelectedSlot("");
+          return;
+        }
+        const firstDay = res.data?.available?.[0];
+        const fetched = [
+          ...normalizeSlotList(firstDay?.morningSlot),
+          ...normalizeSlotList(firstDay?.eveningSlot),
+        ];
+        setAvailableSlots(fetched);
+        setSelectedSlot(fetched[0] || "");
+      } catch (error) {
+        if (!cancelled) {
+          setAvailableSlots([]);
+          setSelectedSlot("");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingSlots(false);
+        }
+      }
+    };
+    loadSlots();
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorProfile?.doctorID, selectedDate]);
+
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
+  const medicalRegText = isMeaningfulValue(doctorProfile.medicalRegNumber)
+    ? String(doctorProfile.medicalRegNumber).trim()
+    : "";
+  const qualificationText = Array.isArray(doctorProfile.qualification)
+    ? doctorProfile.qualification.map((q) => String(q).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.qualification)
+      ? String(doctorProfile.qualification).trim()
+      : "";
+  const designationText = isMeaningfulValue(doctorProfile.designation)
+    ? String(doctorProfile.designation).trim()
+    : "";
+  const specialtyText = Array.isArray(doctorProfile.specialityNames)
+    ? doctorProfile.specialityNames.map((s) => String(s).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.specialityNames)
+      ? String(doctorProfile.specialityNames).trim()
+      : isMeaningfulValue(doctorProfile.speciality)
+        ? String(doctorProfile.speciality).trim()
+        : "";
+  const languagesText = Array.isArray(doctorProfile.languagesKnown)
+    ? doctorProfile.languagesKnown.map((l) => String(l).trim()).filter(isMeaningfulValue).join(" · ")
+    : isMeaningfulValue(doctorProfile.languagesKnown)
+      ? String(doctorProfile.languagesKnown).trim()
+      : "";
+  const opTimingsText = Array.isArray(doctorProfile.opTimings)
+    ? doctorProfile.opTimings.map((t) => String(t).trim()).filter(isMeaningfulValue).join(", ")
+    : isMeaningfulValue(doctorProfile.opTimings)
+      ? String(doctorProfile.opTimings).trim()
+      : "";
+  const experienceText = isMeaningfulValue(doctorProfile.yearsOfExperience)
+    ? `${String(doctorProfile.yearsOfExperience).trim().replace(/\+?(\s*years?.*)?$/i, "").trim()}+ Years of Experience`
+    : "";
+
+  const hasAbout = isMeaningfulValue(doctorProfile.about);
+  const hasExpertiseHtml = isMeaningfulValue(doctorProfile.expertise);
+  const hasExperienceDescription = isMeaningfulValue(doctorProfile.experienceDescription);
+
+  const educationList = useMemo(
+    () =>
+      Array.isArray(doctorProfile.education)
+        ? doctorProfile.education.map((e) => String(e).trim()).filter(isMeaningfulValue)
+        : [],
+    [doctorProfile.education]
+  );
+
+  const educationCards = useMemo(
+    () =>
+      educationList.map((edu, idx) => {
+        const lower = edu.toLowerCase();
+        let variant = "fellowship";
+        let title = "Qualification";
+        if (lower.includes("internship")) {
+          variant = "internship";
+          title = "Internship";
+        } else if (
+          lower.includes("fellow") ||
+          lower.includes("certified") ||
+          lower.includes("faris") ||
+          lower.includes("fmas") ||
+          lower.includes("fiages") ||
+          lower.includes("facrsi") ||
+          lower.includes("fnb") ||
+          lower.includes("pdf") ||
+          lower.includes("gold medal")
+        ) {
+          variant = "fellowship";
+          title = "Fellowship / Special Training";
+        } else if (idx === 0) {
+          variant = "ug";
+          title = "UG";
+        } else if (idx === 1) {
+          variant = "pg";
+          title = "PG";
+        }
+        return { variant, title, subtitle: edu };
+      }),
+    [educationList]
+  );
+
+  const experienceListItems = useMemo(
+    () => extractCleanList(doctorProfile.experienceDescription),
+    [doctorProfile.experienceDescription]
+  );
+
+  const useTimelineExperience =
+    experienceListItems.length >= 2 &&
+    experienceListItems.length <= 4 &&
+    experienceListItems.every((item) => item.length <= 120);
+
+  const experienceSteps = useMemo(() => {
+    if (!useTimelineExperience) return [];
+    const icons = [
+      <FiFileText className="text-[#1b7a78] text-[20px]" />,
+      <FaGraduationCap className="text-[#3e3b4a] text-[24px]" />,
+      <HospitalBuildingIcon size={36} />,
+      <HospitalBuildingIcon size={40} />,
+    ];
+    return experienceListItems.map((item, idx) => ({
+      key: `exp-${idx}`,
+      title: item,
+      circleSize: "w-[114px] h-[114px]",
+      content: icons[idx % icons.length],
+    }));
+  }, [experienceListItems, useTimelineExperience]);
+
+  const expertiseCards = useMemo(() => {
+    const services = Array.isArray(doctorProfile.servicesOffered)
+      ? doctorProfile.servicesOffered.map((s) => String(s).trim()).filter(isMeaningfulValue)
+      : [];
+    const sourceItems =
+      services.length > 0 ? services : extractCleanList(doctorProfile.expertise);
+    if (sourceItems.length === 0) return [];
+    return sourceItems.slice(0, 8).map((item) => {
+      const text = String(item).trim();
+      const splitIdx = text.search(/[:—-]\s+/);
+      if (splitIdx > 2 && splitIdx < 45) {
+        return {
+          title: text.slice(0, splitIdx).trim(),
+          description: text.slice(splitIdx + 1).replace(/^[\s:—-]+/, "").trim(),
+        };
+      }
+      return {
+        title: text,
+        description: "Specialized evaluation, treatment, and surgical care.",
+      };
+    });
+  }, [doctorProfile.servicesOffered, doctorProfile.expertise]);
+
+  const awardItems = useMemo(() => {
+    return extractAwardsList(doctorProfile.awardsAndAchievements);
+  }, [doctorProfile.awardsAndAchievements]);
+
+  const membershipItems = useMemo(() => {
+    const raw = doctorProfile.memberships;
+    if (!Array.isArray(raw) || raw.length === 0) return [];
+    return raw
+      .map((item) => {
+        if (typeof item === "string") {
+          const parts = item.split(/\s*[-–:]\s*/);
+          return parts.length > 1
+            ? { code: parts[0].trim(), name: parts.slice(1).join(" - ").trim() }
+            : { code: item.trim(), name: "" };
+        }
+        return {
+          code: item.code || item.shortName || item.title || "",
+          name: item.name || item.description || "",
+        };
+      })
+      .filter((item) => isMeaningfulValue(item.code) || isMeaningfulValue(item.name));
+  }, [doctorProfile.memberships]);
+
+  const maxMembershipIndex =
+    membershipItems.length > 3
+      ? membershipItems.length - 3
+      : Math.max(0, membershipItems.length - 1);
+
+  const visibleMemberships = useMemo(() => {
+    if (membershipItems.length === 0) return [];
+    const count = Math.min(3, membershipItems.length);
+    return Array.from({ length: count }, (_, offset) => {
+      const idx =
+        membershipItems.length > 3
+          ? membershipIndex + offset
+          : (membershipIndex + offset) % membershipItems.length;
+      return membershipItems[idx];
+    });
+  }, [membershipItems, membershipIndex]);
+
+  const handlePrevMembership = () => {
+    setMembershipIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextMembership = () => {
+    setMembershipIndex((prev) => Math.min(maxMembershipIndex, prev + 1));
+  };
+
+  const publicationItems = useMemo(() => {
+    const parsed = extractPublicationsList(doctorProfile.researchAndPublications);
+    if (parsed.length === 0) return [];
+
+    return parsed.map((entry, idx) => {
+      const lower = entry.text.toLowerCase();
+      let banner = "research";
+      if (lower.includes("knee surgery, sports traumatology") || lower.includes("kssta")) {
+        banner = "kssta";
+      } else if (lower.includes("cureus")) {
+        banner = "cureus";
+      }
+      return {
+        banner,
+        bannerHeadline: entry.text,
+        bannerSubtitle: `Publication ${idx + 1}`,
+        title: entry.text,
+        journal: "Peer-Reviewed Publication",
+        meta: "Published Research Article",
+        url: entry.url,
+        isPlaceholder: false,
+      };
+    });
+  }, [doctorProfile.researchAndPublications]);
+
+  const updatePublicationScrollState = useCallback(() => {
+    const el = publicationsScrollRef.current;
+    if (!el) return;
+    setCanScrollPubUp(el.scrollTop > 4);
+    setCanScrollPubDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  }, []);
+
+  useEffect(() => {
+    updatePublicationScrollState();
+    window.addEventListener("resize", updatePublicationScrollState);
+    return () => window.removeEventListener("resize", updatePublicationScrollState);
+  }, [publicationItems, updatePublicationScrollState]);
+
+  const scrollPublications = (direction) => {
+    const el = publicationsScrollRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientHeight * 0.78));
+    el.scrollBy({ top: direction === "down" ? step : -step, behavior: "smooth" });
+  };
+
+  const treatmentItems = useMemo(() => {
+    return Array.isArray(doctorProfile.servicesOffered)
+      ? doctorProfile.servicesOffered.map((s) => String(s).trim()).filter(isMeaningfulValue)
+      : [];
+  }, [doctorProfile.servicesOffered]);
+
+  const faqItems = useMemo(() => {
+    if (!Array.isArray(doctorProfile.faqs) || doctorProfile.faqs.length === 0) {
+      return [];
+    }
+    return doctorProfile.faqs
+      .map((faq) => ({
+        question: faq.question || faq.q || "",
+        answer: faq.answer || faq.a || "",
+      }))
+      .filter((faq) => isMeaningfulValue(faq.question) && isMeaningfulValue(faq.answer));
+  }, [doctorProfile.faqs]);
+
+  const hasDynamicSections =
+    educationCards.length > 0 ||
+    hasExperienceDescription ||
+    expertiseCards.length > 0 ||
+    awardItems.length > 0 ||
+    membershipItems.length > 0 ||
+    publicationItems.length > 0 ||
+    treatmentItems.length > 0 ||
+    faqItems.length > 0;
+
+  const handleBookAppointment = () => {
+    dispatch(setBreadcrumb(["Home", "Book Appointment"]));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const params = new URLSearchParams();
+    if (doctorProfile.doctorID !== undefined && doctorProfile.doctorID !== null) {
+      params.set("doctorID", String(doctorProfile.doctorID));
+    }
+    if (selectedDate) {
+      params.set("date", selectedDate);
+    }
+    if (selectedSlot) {
+      params.set("slot", selectedSlot);
+    }
+    const query = params.toString();
+    navigate(query ? `/book-appointment?${query}` : "/book-appointment", {
+      state: {
+        doctorID: doctorProfile.doctorID,
+        doctorName: docName,
+        hospital: selectedHospital,
+        date: selectedDate,
+        slot: selectedSlot,
+      },
+    });
+  };
   const doctorJsonLd = [
     {
       "@context": "https://schema.org",
@@ -125,7 +946,7 @@ const DoctorProfile = () => {
   ];
 
   return (
-    <div className="container p-5 doctor-profile-page">
+    <div className="doctor-profile-page">
       <SEO
         title={`${docName} - Specialist Doctor in LB Nagar, Hyderabad`}
         description={`${docName} at Agastya Hospitals, LB Nagar, Hyderabad. ${doctorProfile.designation || 'Specialist Doctor'} with ${doctorProfile.yearsOfExperience ? doctorProfile.yearsOfExperience + ' years of' : 'extensive'} clinical experience.`}
@@ -134,7 +955,7 @@ const DoctorProfile = () => {
         jsonLd={doctorJsonLd}
       />
       {loading ? (
-        <div className="text-center">
+        <div className="container p-5 text-center">
           <div
             className="spinner-grow text-primary"
             style={{ width: "3rem", height: "3rem" }}
@@ -145,147 +966,826 @@ const DoctorProfile = () => {
           <p className="text-center">Loading...</p>
         </div>
       ) : (
-        <div className="row mx-5 doctor-left-section">
-          <div className="col-md-4 col-lg-4 col-sm-12 col-xs-12">
-            <div className="rounded-0 bg-light p-4">
-              <img
-                src={doctorProfile.profilePicture}
-                className="img-fluid rounded-4"
-                alt={doctorProfile.fullName || "Doctor Profile"}
-                style={{ width: "60%", objectFit: "cover" }}
-              />
-              <div className="mt-3 border-bottom pb-3">
-                <h4 className="f-24 f-w-700">{doctorProfile.fullName}</h4>
-                <ul className="mt-2">
-                  {doctorProfile.designation
-                    ? doctorProfile.designation : "N/A"}
-                </ul>
+        <>
+          <section className="doctor-hero-section">
+            <div className="doctor-hero-container">
+              <div className="doctor-hero-photo-wrap">
+                <img
+                  src={doctorProfile.profilePicture}
+                  className="doctor-hero-photo"
+                  alt={docName}
+                />
+              </div>
 
-                {/* <ul className="mt-2">
-                  {doctorProfile.qualification
-                    ? doctorProfile.qualification?.map((edu) => (
-                      <li className="f-12 text-muted mb-n1">{edu}</li>
-                    ))
-                    : "N/A"}
-                </ul> */}
+              <div className="doctor-hero-info">
+                <span className="doctor-hero-badge">MEET OUR DOCTOR</span>
+                {medicalRegText && (
+                  <p className="doctor-hero-reg">
+                    Med Reg No: {medicalRegText}
+                  </p>
+                )}
+                <h2 className="doctor-hero-name">{docName}</h2>
+                {qualificationText && (
+                  <p className="doctor-hero-qualification">{qualificationText}</p>
+                )}
+                {designationText && (
+                  <p className="doctor-hero-designation">
+                    {designationText}
+                  </p>
+                )}
+
+                <div className="doctor-hero-meta-grid">
+                  {experienceText && (
+                    <div className="doctor-hero-meta-item is-strong">
+                      <FiUser className="doctor-hero-meta-icon" />
+                      <span>{experienceText}</span>
+                    </div>
+                  )}
+                  {specialtyText && (
+                    <div className="doctor-hero-meta-item is-strong">
+                      <FaHeart className="doctor-hero-meta-icon" />
+                      <span>{specialtyText}</span>
+                    </div>
+                  )}
+                  {languagesText && (
+                    <div className="doctor-hero-meta-item">
+                      <FiGlobe className="doctor-hero-meta-icon" />
+                      <span>{languagesText}</span>
+                    </div>
+                  )}
+                  {opTimingsText && (
+                    <div className="doctor-hero-meta-item">
+                      <FiClock className="doctor-hero-meta-icon" />
+                      <span>OPD Timings: {opTimingsText}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* <div className="doctor-hero-actions">
+                  <button
+                    type="button"
+                    className="doctor-hero-book-btn"
+                    onClick={handleBookAppointment}
+                  >
+                    <BsCalendar2Check />
+                    <span>Book Appointment &rarr;</span>
+                  </button>
+                  <a
+                    href="tel:+919459108108"
+                    className="doctor-hero-call-btn"
+                  >
+                    <FaPhoneAlt />
+                    <span>Call Now</span>
+                  </a>
+                </div> */}
               </div>
-              <div className="mt-3 doctor-profile-info">
-                <ul>
-                  {[
-                    {
-                      label: "Specialty",
-                      value: doctorProfile.specialityNames,
-                    },
-                    { label: "Degrees", value: doctorProfile.qualification },
-                    {
-                      label: "Med Reg No",
-                      value: doctorProfile.medicalRegNumber,
-                    },
-                    {
-                      label: "Years of Exp",
-                      value: doctorProfile.yearsOfExperience,
-                    },
-                    {
-                      label: "Languages",
-                      value: doctorProfile.languagesKnown,
-                    },
-                    { label: "OPD Timings", value: doctorProfile.opTimings },
-                  ].map((list) => (
-                    <li className="mb-2">
-                      <label className="f-12 text-muted">{list.label}:</label>
-                      <br />
-                      {Array.isArray(list.value) ? (
-                        list.value.map((subList) =>
-                          list.label === "OPD Timings" ? (
-                            <p className="f-12 f-w-700">{subList} </p>
-                          ) : (
-                            <p className="f-12 f-w-700">{subList} </p>
-                          )
-                        )
-                      ) : (
-                        <p className="f-12 f-w-700">{list.value}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-4 text-start">
+
+              <div className="doctor-booking-card">
+                <div className="doctor-booking-card-header">
+                  <BsCalendar3 />
+                  <h3 className="doctor-booking-card-title">Book Appointment</h3>
+                </div>
+
+                <div className="doctor-booking-field">
+                  <label
+                    htmlFor="doctor-hospital-select"
+                    className="doctor-booking-label"
+                  >
+                    Hospital
+                  </label>
+                  <div className="doctor-booking-select-wrap">
+                    <select
+                      id="doctor-hospital-select"
+                      className="doctor-booking-select"
+                      value={selectedHospital}
+                      onChange={(e) => setSelectedHospital(e.target.value)}
+                    >
+                      <option value={DEFAULT_HOSPITAL}>
+                        {DEFAULT_HOSPITAL}
+                      </option>
+                    </select>
+                    <FiChevronDown className="doctor-booking-select-arrow" />
+                  </div>
+                </div>
+
+                <div className="doctor-booking-field">
+                  <span className="doctor-booking-label">Select Date</span>
+                  <div
+                    className={
+                      dateOptions.length > 5
+                        ? "doctor-booking-slots-scroll"
+                        : undefined
+                    }
+                  >
+                    <div className="doctor-booking-pills-grid">
+                      {dateOptions.map((item) => {
+                        const isActive = selectedDate === item.dateStr;
+                        return (
+                          <button
+                            key={item.dateStr}
+                            type="button"
+                            className={`doctor-booking-pill ${
+                              isActive ? "is-active" : ""
+                            }`}
+                            onClick={() => setSelectedDate(item.dateStr)}
+                          >
+                            <span className="doctor-booking-pill-top">
+                              {item.dayLabel}
+                            </span>
+                            <span className="doctor-booking-pill-bottom">
+                              {item.dateNum}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="doctor-booking-field">
+                  <span className="doctor-booking-label">Available Slots</span>
+                  {isLoadingSlots ? (
+                    <div className="doctor-booking-empty">
+                      Checking available slots...
+                    </div>
+                  ) : availableSlots.length === 0 ? (
+                    <div className="doctor-booking-empty">
+                      No slots available for this date
+                    </div>
+                  ) : (
+                    <div className="doctor-booking-slots-scroll">
+                      <div className="doctor-booking-pills-grid">
+                        {availableSlots.map((slot) => {
+                          const formatted = formatSlotDisplay(slot);
+                          const isActive = selectedSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              className={`doctor-booking-pill is-slot ${
+                                isActive ? "is-active" : ""
+                              }`}
+                              onClick={() => setSelectedSlot(slot)}
+                            >
+                              <span className="doctor-booking-pill-top">
+                                {formatted.time}
+                              </span>
+                              {formatted.period && (
+                                <span className="doctor-booking-pill-bottom">
+                                  {formatted.period}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <button
-                  className="btn rounded-pill px-3 py-2 book-btn f-12"
-                  onClick={() => {
-                    dispatch(setBreadcrumb(["Home", "Book Appointment"]));
-                    navigate("/book-appointment");
-                  }}
+                  type="button"
+                  className="doctor-booking-submit-btn"
+                  onClick={handleBookAppointment}
                 >
                   Book Appointment
                 </button>
               </div>
+
+
             </div>
-          </div>
-          <div className="col-md-8 col-lg-8 col-sm-12 col-xs-12 pt-2">
-            <div className="pl-2 border-bottom pb-3 ql-snow">
-              <h3 className="f-w-700 f-18 mb-2">Overview</h3>
-              <p
-                className="text-justify f-14"
-                dangerouslySetInnerHTML={{
-                  __html: doctorProfile.about,
-                }}
-              ></p>
-              <p
-                className="text-justify f-14"
-                dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
-              />
+          </section>
+
+          {(hasAbout || hasExpertiseHtml) && (
+            <section className="doctor-about-section">
+              <div className="doctor-about-container">
+                <div className="doctor-about-content">
+                  <div className="doctor-about-heading-row">
+                    <span className="doctor-about-accent-bar" aria-hidden="true" />
+                    <h2 className="doctor-about-heading">
+                      About{" "}
+                      <span className="doctor-about-heading-name">{docName}</span>
+                    </h2>
+                  </div>
+
+                  <div
+                    className={`doctor-about-text ql-snow ${isAboutExpanded ? "is-expanded" : ""
+                      }`}
+                  >
+                    {hasAbout && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{
+                          __html: doctorProfile.about,
+                        }}
+                      />
+                    )}
+                    {hasExpertiseHtml && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
+                      />
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="doctor-about-readmore"
+                    onClick={() => setIsAboutExpanded((prev) => !prev)}
+                  >
+                    {isAboutExpanded ? "Read Less ↑" : "Read More →"}
+                  </button>
+                </div>
+
+                <div className="doctor-about-visual-card" aria-hidden="true">
+                  <HospitalBuildingIcon size={54} />
+                </div>
+              </div>
+            </section>
+          )}
+
+          {hasDynamicSections && (
+            <section className="w-full bg-white py-12 border-b border-[#eef2f6]">
+              <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-14">
+                {/* Education Section */}
+                {educationCards.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Education
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {educationCards.map((card, idx) => (
+                        <div
+                          key={`${card.variant}-${idx}`}
+                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] p-3.5 shadow-[0_8px_24px_rgba(12,41,74,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
+                        >
+                          <div className="w-[74px] h-[80px] rounded-xl overflow-hidden shrink-0 bg-[#e6eef8] shadow-sm">
+                            <EducationThumbnail variant={card.variant} />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-[#ed2553] text-[20px] font-bold leading-snug mb-1">
+                              {card.title}
+                            </h3>
+                            <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
+                              {card.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Professional Experience Section */}
+                {hasExperienceDescription && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-10">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Professional Experience
+                      </h2>
+                    </div>
+
+                    {useTimelineExperience ? (
+                      <div className="relative grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4">
+                        <div
+                          className="hidden md:block absolute left-[12.5%] right-[12.5%] top-[125px] h-[1.5px] bg-gradient-to-r from-[#f7d8df] via-[#e28298] to-[#b52a4c] pointer-events-none z-0"
+                          aria-hidden="true"
+                        />
+
+                        {experienceSteps.map((step) => (
+                          <div
+                            key={step.key}
+                            className="flex flex-col items-center text-center"
+                          >
+                            <div className="h-[116px] flex items-end justify-center mb-3">
+                              <div
+                                className={`${step.circleSize} rounded-full bg-[#edf7f7] border-[1.5px] border-[#1b7a78] flex items-center justify-center shadow-sm`}
+                              >
+                                {step.content}
+                              </div>
+                            </div>
+                            <h3 className="relative z-10 text-[13.5px] font-bold text-[#0c294a] leading-snug text-center m-0">
+                              {step.title}
+                            </h3>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl bg-[#f7fafe] border border-[#ebf1f8] p-6 shadow-[0_4px_18px_rgba(12,41,74,0.03)] ql-snow">
+                        <div
+                          className="ql-editor text-[#374c63] text-[14px] leading-relaxed p-0"
+                          dangerouslySetInnerHTML={{
+                            __html: doctorProfile.experienceDescription,
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Areas of Expertise Section */}
+                {expertiseCards.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Areas of Expertise
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+                      {expertiseCards.map((item, idx) => (
+                        <div
+                          key={`${item.title}-${idx}`}
+                          className="expertise-card flex flex-col justify-end"
+                        >
+                          <div>
+                            <h3>{item.title}</h3>
+                            <p>{item.description}</p>
+                          </div>
+                          <a
+                            href="#doctor-expertise-details"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              document
+                                .getElementById("doctor-expertise-details")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="inline-flex items-center gap-1.5 w-fit"
+                          >
+                            Read More &rarr;
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Awards & Achievements Section */}
+                {awardItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Awards &amp; Achievements
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      {awardItems.map((award, idx) => (
+                        <div
+                          key={`${award}-${idx}`}
+                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-5 py-4 min-h-[94px] shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                        >
+                          <TrophyIcon />
+                          <p className="text-[#0c294a] text-[13.5px] font-bold leading-snug m-0">
+                            {award}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Memberships Section */}
+                {membershipItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-8">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Memberships
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-3 md:gap-5">
+                      <button
+                        type="button"
+                        onClick={handlePrevMembership}
+                        disabled={membershipIndex === 0}
+                        aria-label="Previous memberships"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex === 0
+                          ? "bg-[#b9dee6] text-white cursor-default"
+                          : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
+                      >
+                        <FiChevronLeft className="text-[16px]" />
+                      </button>
+
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {visibleMemberships.map((item, idx) => (
+                          <div
+                            key={`${item.code}-${idx}`}
+                            className={`relative min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${idx === 0 ? "flex" : "hidden md:flex"
+                              }`}
+                          >
+                            <MembershipShieldBg id={`membership-shield-${idx}`} />
+                            <div className="relative z-10 flex flex-col items-center text-center">
+                              <h3 className="text-white text-[19px] font-extrabold tracking-wide leading-tight mb-2.5 text-center m-0">
+                                {item.code}
+                              </h3>
+                              {item.name && (
+                                <p className="text-white/95 text-[13.5px] leading-[1.45] font-normal text-center max-w-[235px] m-0">
+                                  {item.name}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleNextMembership}
+                        disabled={membershipIndex >= maxMembershipIndex}
+                        aria-label="Next memberships"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex >= maxMembershipIndex
+                          ? "bg-[#b9dee6] text-white cursor-default"
+                          : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
+                      >
+                        <FiChevronRight className="text-[16px]" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Research & Publications Section */}
+                {publicationItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-6">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Research &amp; Publications
+                      </h2>
+                    </div>
+
+                    {(publicationItems.length > 4 || canScrollPubUp || canScrollPubDown) && (
+                      <div className="flex justify-center mb-4">
+                        <button
+                          type="button"
+                          onClick={() => scrollPublications("up")}
+                          disabled={!canScrollPubUp}
+                          aria-label="Scroll publications up"
+                          className={`w-7 h-7 rounded-full border border-[#e6edf5] bg-white shadow-sm flex items-center justify-center transition-colors ${!canScrollPubUp
+                            ? "text-[#b6c2cf] cursor-default"
+                            : "text-[#0c294a] hover:border-[#0c294a] cursor-pointer"
+                            }`}
+                        >
+                          <FiChevronUp className="text-[14px]" />
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      ref={publicationsScrollRef}
+                      onScroll={updatePublicationScrollState}
+                      className="publications-scroll-area max-h-[760px] md:max-h-[770px] overflow-y-auto scroll-smooth pr-1.5"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-1">
+                        {publicationItems.map((item, idx) => (
+                          <div
+                            key={`${item.title}-${idx}`}
+                            className="min-h-[360px] bg-white rounded-2xl border border-[#edf2f7] shadow-[0_8px_24px_rgba(12,41,74,0.06)] overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+                          >
+                            <PublicationBanner item={item} index={idx} />
+
+                            <div className="p-5 flex-1 flex flex-col justify-between">
+                              <div>
+                                <h3 className="text-[#0c294a] text-[15px] font-bold leading-snug mb-2 mt-0">
+                                  {item.title}
+                                </h3>
+                                <p className="text-[#52657a] text-[12.5px] leading-relaxed mb-1 mt-0">
+                                  {item.journal}
+                                </p>
+                                <p
+                                  className={`text-[12px] leading-relaxed mt-0 ${item.isPlaceholder
+                                    ? "text-[#64748b] mb-0"
+                                    : "text-[#52657a] mb-3"
+                                    }`}
+                                >
+                                  {item.meta}
+                                </p>
+                              </div>
+
+                              {!item.isPlaceholder &&
+                                (item.url ? (
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                  >
+                                    View Publication &#8599;
+                                  </a>
+                                ) : (
+                                  <a
+                                    href="#doctor-research-details"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      document
+                                        .getElementById("doctor-research-details")
+                                        ?.scrollIntoView({ behavior: "smooth" });
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                  >
+                                    View Publication &#8599;
+                                  </a>
+                                ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(publicationItems.length > 4 || canScrollPubUp || canScrollPubDown) && (
+                      <div className="flex justify-center mt-5">
+                        <button
+                          type="button"
+                          onClick={() => scrollPublications("down")}
+                          disabled={!canScrollPubDown}
+                          aria-label="Scroll publications down"
+                          className={`w-7 h-7 rounded-full border border-[#e6edf5] bg-white shadow-sm flex items-center justify-center transition-colors ${!canScrollPubDown
+                            ? "text-[#b6c2cf] cursor-default"
+                            : "text-[#0c294a] hover:border-[#0c294a] cursor-pointer"
+                            }`}
+                        >
+                          <FiChevronDown className="text-[14px]" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Treatments & Procedures Offered Section */}
+                {treatmentItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Treatments &amp; Procedures Offered
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
+                      {treatmentItems.map((treatment, idx) => (
+                        <a
+                          key={`${treatment}-${idx}`}
+                          href="#doctor-expertise-details"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            document
+                              .getElementById("doctor-expertise-details")
+                              ?.scrollIntoView({ behavior: "smooth" });
+                          }}
+                          className={`group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
+                            ? "border-t border-[#e5ecf4]"
+                            : idx === 1
+                              ? "md:border-t md:border-[#e5ecf4]"
+                              : ""
+                            }`}
+                        >
+                          <span className="text-[#374c63] text-[13.5px] font-medium group-hover:text-[#0c294a] transition-colors">
+                            {treatment}
+                          </span>
+                          <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Frequently Asked Questions Section */}
+                {faqItems.length > 0 && (
+                  <div className="border-t border-[#eef2f6] pt-12">
+                    <div className="flex items-center gap-3 mb-7">
+                      <span
+                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
+                        Frequently Asked Questions
+                      </h2>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#f7fafe] border border-[#ebf1f8] px-6 py-2 shadow-[0_4px_18px_rgba(12,41,74,0.03)] divide-y divide-[#e6edf5]">
+                      {faqItems.map((faq, idx) => {
+                        const isOpen = openFaqIndex === idx;
+                        return (
+                          <div key={`${faq.question}-${idx}`}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenFaqIndex((prev) => (prev === idx ? -1 : idx))
+                              }
+                              aria-expanded={isOpen}
+                              className="w-full flex items-center justify-between gap-4 py-4 bg-transparent border-0 text-left cursor-pointer"
+                            >
+                              <span className="text-[#0c294a] text-[13.5px] md:text-[14px] font-bold leading-snug">
+                                {faq.question}
+                              </span>
+                              {isOpen ? (
+                                <FiChevronUp className="text-[#ed2553] text-[15px] shrink-0" />
+                              ) : (
+                                <FiChevronDown className="text-[#ed2553] text-[15px] shrink-0" />
+                              )}
+                            </button>
+                            {isOpen && (
+                              <p className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed m-0">
+                                {faq.answer}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* <div className="container p-5">
+            <div className="row mx-5 doctor-left-section">
+              <div className="col-md-4 col-lg-4 col-sm-12 col-xs-12">
+                <div className="rounded-0 bg-light p-4">
+                  <img
+                    src={doctorProfile.profilePicture}
+                    className="img-fluid rounded-4"
+                    alt={doctorProfile.fullName || "Doctor Profile"}
+                    style={{ width: "60%", objectFit: "cover" }}
+                  />
+                  <div className="mt-3 border-bottom pb-3">
+                    <h4 className="f-24 f-w-700">{doctorProfile.fullName}</h4>
+                    {designationText && (
+                      <ul className="mt-2">{designationText}</ul>
+                    )}
+                  </div>
+                  <div className="mt-3 doctor-profile-info">
+                    <ul>
+                      {[
+                        {
+                          label: "Specialty",
+                          value: doctorProfile.specialityNames,
+                        },
+                        { label: "Degrees", value: doctorProfile.qualification },
+                        {
+                          label: "Med Reg No",
+                          value: medicalRegText,
+                        },
+                        {
+                          label: "Years of Exp",
+                          value: isMeaningfulValue(doctorProfile.yearsOfExperience)
+                            ? String(doctorProfile.yearsOfExperience).trim()
+                            : "",
+                        },
+                        {
+                          label: "Languages",
+                          value: doctorProfile.languagesKnown,
+                        },
+                        { label: "OPD Timings", value: doctorProfile.opTimings },
+                      ]
+                        .filter((list) =>
+                          Array.isArray(list.value)
+                            ? list.value.some(isMeaningfulValue)
+                            : isMeaningfulValue(list.value)
+                        )
+                        .map((list) => (
+                          <li key={list.label} className="mb-2">
+                            <label className="f-12 text-muted">{list.label}:</label>
+                            <br />
+                            {Array.isArray(list.value) ? (
+                              list.value.filter(isMeaningfulValue).map((subList, idx) => (
+                                <p key={idx} className="f-12 f-w-700">
+                                  {subList}
+                                </p>
+                              ))
+                            ) : (
+                              <p className="f-12 f-w-700">{list.value}</p>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                  <div className="mt-4 text-start">
+                    <button
+                      className="btn rounded-pill px-3 py-2 book-btn f-12"
+                      onClick={() => {
+                        dispatch(setBreadcrumb(["Home", "Book Appointment"]));
+                        navigate("/book-appointment");
+                      }}
+                    >
+                      Book Appointment
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div className="col-md-8 col-lg-8 col-sm-12 col-xs-12 pt-2">
+                {(hasAbout || hasExpertiseHtml) && (
+                  <div className="pl-2 border-bottom pb-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Overview</h3>
+                    {hasAbout && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{
+                          __html: doctorProfile.about,
+                        }}
+                      />
+                    )}
+                    {hasExpertiseHtml && (
+                      <p
+                        className="text-justify f-14"
+                        dangerouslySetInnerHTML={{ __html: doctorProfile.expertise }}
+                      />
+                    )}
+                  </div>
+                )}
+                {educationList.length > 0 && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Educational Qualifications</h3>
+                    <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
+                      {educationList.map((edu, idx) => (
+                        <li key={idx} className="f-14 mb-1">
+                          {edu}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {hasExperienceDescription && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Work Experience</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.experienceDescription,
+                      }}
+                    />
+                  </div>
+                )}
+                {treatmentItems.length > 0 && (
+                  <div id="doctor-expertise-details" className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Expertise</h3>
+                    <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
+                      {treatmentItems.map((service, idx) => (
+                        <li key={idx} className="f-14 mb-1">
+                          {service}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {awardItems.length > 0 && (
+                  <div className="pl-2 border-bottom py-3 ql-snow">
+                    <h3 className="f-w-700 f-18 mb-2">Awards and Achievements</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.awardsAndAchievements,
+                      }}
+                    />
+                  </div>
+                )}
+                {publicationItems.length > 0 && (
+                  <div id="doctor-research-details" className="pl-2 py-3">
+                    <h3 className="f-w-700 f-18 mb-2">Research & Publications</h3>
+                    <p
+                      className="ql-editor text-justify f-14"
+                      dangerouslySetInnerHTML={{
+                        __html: doctorProfile.researchAndPublications,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="pl-2 border-bottom py-3 ql-snow">
-              <h3 className="f-w-700 f-18 mb-2">Educational Qualifications</h3>
-              <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
-                {doctorProfile.education
-                  ? doctorProfile.education?.map((edu) => (
-                    <li className="f-14 mb-1">{edu}</li>
-                  ))
-                  : "N/A"}
-              </ul>
-            </div>
-            <div className="pl-2 border-bottom py-3 ql-snow">
-              <h3 className="f-w-700 f-18 mb-2">Work Experience</h3>
-              <p
-                className="ql-editor text-justify f-14"
-                dangerouslySetInnerHTML={{
-                  __html: doctorProfile.experienceDescription,
-                }}
-              />
-            </div>
-            <div className="pl-2 border-bottom py-3 ql-snow">
-              <h3 className="f-w-700 f-18 mb-2">Expertise</h3>
-              <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
-                {doctorProfile.servicesOffered
-                  ? doctorProfile.servicesOffered?.map((service) => (
-                    <li className="f-14 mb-1">{service}</li>
-                  ))
-                  : "N/A"}
-              </ul>
-            </div>
-            <div className="pl-2 border-bottom py-3 ql-snow">
-              <h3 className="f-w-700 f-18 mb-2">Awards and Achievements</h3>
-              <p
-                className="ql-editor text-justify f-14"
-                dangerouslySetInnerHTML={{
-                  __html: doctorProfile.awardsAndAchievements,
-                }}
-              />
-            </div>{" "}
-            <div className="pl-2 py-3">
-              <h3 className="f-w-700 f-18 mb-2">Research & Publications</h3>
-              <p
-                className="ql-editor text-justify f-14"
-                dangerouslySetInnerHTML={{
-                  __html: doctorProfile.researchAndPublications,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+          </div> */}
+        </>)}
     </div>
   );
 };
