@@ -1,4 +1,5 @@
 const FAQ = require('../models/FAQs');
+const Counter = require('../models/Counter');
 const getNextSequence = require('../utils/getNextSequence');
 
 const buildFaqFilter = query => {
@@ -24,9 +25,26 @@ const buildFaqFilter = query => {
   return filter;
 };
 
+const getNextUniqueFaqID = async () => {
+  let nextId = await getNextSequence('faqID');
+  const exists = await FAQ.exists({ faqID: nextId });
+  if (exists) {
+    const latest = await FAQ.findOne({}, { faqID: 1 })
+      .sort({ faqID: -1 })
+      .lean();
+    nextId = (latest?.faqID || nextId) + 1;
+    await Counter.findByIdAndUpdate(
+      'faqID',
+      { $max: { sequence_value: nextId } },
+      { upsert: true }
+    );
+  }
+  return nextId;
+};
+
 const prepareFaq = async faq => {
   if (!faq.faqID) {
-    faq.faqID = await getNextSequence('faqID');
+    faq.faqID = await getNextUniqueFaqID();
   }
   return faq;
 };
@@ -93,7 +111,7 @@ exports.updateFaqs = async (req, res) => {
 
   try {
     const result = await FAQ.updateMany(filter, { $set: updateData });
-    if (result.modifiedCount === 0) {
+    if (result.matchedCount === 0) {
       return res.status(404).json({ message: 'No matching FAQs found to update' });
     }
     const updated = await FAQ.find(filter).sort({ displayOrder: 1, faqID: 1 });

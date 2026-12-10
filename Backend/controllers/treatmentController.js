@@ -1,4 +1,5 @@
 const Treatment = require('../models/Treatments');
+const Counter = require('../models/Counter');
 const getNextSequence = require('../utils/getNextSequence');
 
 const buildTreatmentFilter = query => {
@@ -29,9 +30,26 @@ const generateSlug = name => name
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '');
 
+const getNextUniqueTreatmentID = async () => {
+  let nextId = await getNextSequence('treatmentID');
+  const exists = await Treatment.exists({ treatmentID: nextId });
+  if (exists) {
+    const latest = await Treatment.findOne({}, { treatmentID: 1 })
+      .sort({ treatmentID: -1 })
+      .lean();
+    nextId = (latest?.treatmentID || nextId) + 1;
+    await Counter.findByIdAndUpdate(
+      'treatmentID',
+      { $max: { sequence_value: nextId } },
+      { upsert: true }
+    );
+  }
+  return nextId;
+};
+
 const prepareTreatment = async treatment => {
   if (!treatment.treatmentID) {
-    treatment.treatmentID = await getNextSequence('treatmentID');
+    treatment.treatmentID = await getNextUniqueTreatmentID();
   }
   if (!treatment.slug && treatment.treatmentName) {
     treatment.slug = generateSlug(treatment.treatmentName);
@@ -104,7 +122,7 @@ exports.updateTreatments = async (req, res) => {
       updateData.slug = generateSlug(updateData.treatmentName);
     }
     const result = await Treatment.updateMany(filter, { $set: updateData });
-    if (result.modifiedCount === 0) {
+    if (result.matchedCount === 0) {
       return res.status(404).json({ message: 'No matching treatments found to update' });
     }
     const updated = await Treatment.find(filter);
