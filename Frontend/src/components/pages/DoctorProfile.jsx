@@ -876,7 +876,18 @@ const DoctorProfile = () => {
   const handleBookAppointment = () => {
     dispatch(setBreadcrumb(["Home", "Book Appointment"]));
     window.scrollTo({ top: 0, behavior: "smooth" });
-    navigate("/book-appointment", {
+    const params = new URLSearchParams();
+    if (doctorProfile.doctorID !== undefined && doctorProfile.doctorID !== null) {
+      params.set("doctorID", String(doctorProfile.doctorID));
+    }
+    if (selectedDate) {
+      params.set("date", selectedDate);
+    }
+    if (selectedSlot) {
+      params.set("slot", selectedSlot);
+    }
+    const query = params.toString();
+    navigate(query ? `/book-appointment?${query}` : "/book-appointment", {
       state: {
         doctorID: doctorProfile.doctorID,
         doctorName: docName,

@@ -63,17 +63,23 @@ const initialStateErrors = {
 };
 const BookAppointment = () => {
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
   const prefillState = location.state || {};
+  const initialDoctorId =
+    prefillState.doctorID !== undefined && prefillState.doctorID !== null
+      ? String(prefillState.doctorID)
+      : searchParams.get("doctorID") || "";
+  const initialDate =
+    prefillState.date || searchParams.get("date")
+      ? formatDateForInput(prefillState.date || searchParams.get("date"))
+      : formatDateForInput(new Date());
+  const initialSlot = prefillState.slot || searchParams.get("slot") || "";
+
   const [formState, setFormState] = useState(() => ({
     ...initialState,
-    doctorID:
-      prefillState.doctorID !== undefined && prefillState.doctorID !== null
-        ? String(prefillState.doctorID)
-        : "",
-    appointmentDate: prefillState.date
-      ? formatDateForInput(prefillState.date)
-      : formatDateForInput(new Date()),
-    startTime: prefillState.slot || "",
+    doctorID: initialDoctorId,
+    appointmentDate: initialDate,
+    startTime: initialSlot,
   }));
   const [formErrors, setFormErrors] = useState(initialStateErrors);
   const [isSubmitted, setIsSubmitted] = React.useState(false);
@@ -89,48 +95,50 @@ const BookAppointment = () => {
   const dateInputRef = useRef(null);
   const { data: doctors } = useSelector((state) => state.doctors);
 
-   useEffect(() => {
+  useEffect(() => {
     dispatch(fetchDoctors());
   }, [dispatch]);
 
   useEffect(() => {
-    if (location.state) {
-      const { doctorID, date, slot } = location.state;
+    const params = new URLSearchParams(location.search);
+    const nextDoctorId =
+      location.state?.doctorID !== undefined && location.state?.doctorID !== null
+        ? String(location.state.doctorID)
+        : params.get("doctorID");
+    const nextDate = location.state?.date || params.get("date");
+    const nextSlot =
+      location.state?.slot !== undefined
+        ? location.state.slot
+        : params.get("slot");
+
+    if (nextDoctorId || nextDate || nextSlot !== null) {
       setFormState((prev) => ({
         ...prev,
-        ...(doctorID !== undefined && doctorID !== null
-          ? { doctorID: String(doctorID) }
-          : {}),
-        ...(date ? { appointmentDate: formatDateForInput(date) } : {}),
-        ...(slot !== undefined ? { startTime: slot || "" } : {}),
+        ...(nextDoctorId ? { doctorID: nextDoctorId } : {}),
+        ...(nextDate ? { appointmentDate: formatDateForInput(nextDate) } : {}),
+        ...(nextSlot !== null ? { startTime: nextSlot || "" } : {}),
       }));
     }
-  }, [location.state]);
-
-   useEffect(() => {
-    return () => {
-      setFormState(initialState);
-      setFormErrors(initialStateErrors);
-      setIsSubmitted(false);
-      setIsSubmitting(false);
-      setIsVerifying(false);
-      setPatientExists(null);
-      setVerifiedPatient(null);
-      setAvailableSlots([]);
-    };
-  }, []);
+  }, [location.state, location.search]);
 
   useEffect(() => {
-    if (formState.doctorID && formState.appointmentDate) {
-      fetchAvailableSlots();
-    } else {
+    if (!formState.doctorID || !formState.appointmentDate) {
       setAvailableSlots([]);
       setFormState((prev) => ({ ...prev, startTime: "" }));
       setFormErrors((prev) => ({ ...prev, startTime: "" }));
+      return;
     }
+    let cancelled = false;
+    const loadSlots = async () => {
+      await fetchAvailableSlots(() => cancelled);
+    };
+    loadSlots();
+    return () => {
+      cancelled = true;
+    };
   }, [formState.doctorID, formState.appointmentDate]);
 
-  const fetchAvailableSlots = async () => {
+  const fetchAvailableSlots = async (isCancelled = () => false) => {
     if (!formState.doctorID || !formState.appointmentDate) return;
 
     setIsLoadingSlots(true);
@@ -139,6 +147,7 @@ const BookAppointment = () => {
       const response = await axios.get(
         `${SLOTS_API}/available?doctorID=${formState.doctorID}&date=${formattedDate}`
       );
+      if (isCancelled()) return;
 
       // Check if the response contains an error message
       if (response.data && response.data.error) {
@@ -172,6 +181,7 @@ const BookAppointment = () => {
         );
       }
     } catch (error) {
+      if (isCancelled()) return;
       console.error("Error fetching available slots:", error);
       setAvailableSlots([]);
       setFormState((prev) => ({ ...prev, startTime: "" }));
@@ -187,7 +197,9 @@ const BookAppointment = () => {
         );
       }
     } finally {
-      setIsLoadingSlots(false);
+      if (!isCancelled()) {
+        setIsLoadingSlots(false);
+      }
     }
   };
 
@@ -634,8 +646,16 @@ const BookAppointment = () => {
                       onChange={handleChange}
                     >
                       <option value="">-- Select Doctor --</option>
+                      {formState.doctorID &&
+                        !doctors?.some(
+                          (d) => String(d.doctorID) === String(formState.doctorID)
+                        ) && (
+                          <option value={formState.doctorID}>
+                            {prefillState.doctorName || `Doctor #${formState.doctorID}`}
+                          </option>
+                        )}
                       {doctors?.map((doctor, index) => (
-                        <option key={index} value={doctor.doctorID}>
+                        <option key={index} value={String(doctor.doctorID)}>
                           {doctor.fullName}
                         </option>
                       ))}
@@ -701,6 +721,13 @@ const BookAppointment = () => {
                           ? "No slots available"
                           : "--- Select Time Slot ---"}
                       </option>
+                      {isLoadingSlots &&
+                        formState.startTime &&
+                        !availableSlots.includes(formState.startTime) && (
+                          <option value={formState.startTime}>
+                            {formState.startTime}
+                          </option>
+                        )}
                       {availableSlots.map((slot) => (
                         <option key={slot} value={slot}>
                           {slot}
