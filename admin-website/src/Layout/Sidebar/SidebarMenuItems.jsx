@@ -76,6 +76,12 @@ const SidebarMenuItems = ({
       // If item has no ID (like separators or un-managed items), decide policy. 
       // Assuming all managed items have IDs now.
       if (item.id) {
+        if (item.id === 16 || item.id === 17) {
+          return (
+            userModules.some((m) => [item.id, 3, 7].includes(Number(m))) ||
+            Number(userDetails?.roleID) === 1
+          );
+        }
         return userModules.includes(item.id);
       }
       return true; // Keep items without ID (like potential static headers if any, though Structure is strictly mapped now)

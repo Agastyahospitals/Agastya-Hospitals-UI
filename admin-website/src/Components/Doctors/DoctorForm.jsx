@@ -27,26 +27,26 @@ import { toasterConfig } from "../../utils";
 
 const createEmptyEducationItem = () => ({
   educationType: "",
-  institutionName: "",
+  institution: "",
   year: "",
-  file: null,
+  image: null,
 });
 
 const normalizeEducationItem = (item) => {
   if (typeof item === "string") {
     return {
       educationType: item,
-      institutionName: "",
+      institution: "",
       year: "",
-      file: null,
+      image: null,
     };
   }
   if (item && typeof item === "object") {
     return {
       educationType: item.educationType || "",
-      institutionName: item.institutionName || "",
+      institution: item.institution ?? item.institutionName ?? "",
       year: item.year != null ? String(item.year) : "",
-      file: item.file || null,
+      image: item.image ?? item.file ?? null,
     };
   }
   return createEmptyEducationItem();
@@ -73,6 +73,12 @@ const normalizeExperienceItem = (item) => {
   if (item && typeof item === "object") {
     const isCurrent = Boolean(item.isCurrent);
     return {
+      ...(item.experienceID != null
+        ? { experienceID: item.experienceID }
+        : {}),
+      ...(item.displayOrder != null
+        ? { displayOrder: item.displayOrder }
+        : {}),
       designation: item.designation || "",
       hospitalName: item.hospitalName || "",
       location: item.location || "",
@@ -106,6 +112,12 @@ const createEmptyAwardItem = () => ({
 const normalizeAwardItem = (item) => {
   if (item && typeof item === "object") {
     return {
+      ...(item.achievementID != null
+        ? { achievementID: item.achievementID }
+        : {}),
+      ...(item.displayOrder != null
+        ? { displayOrder: item.displayOrder }
+        : {}),
       title: item.title || "",
       description: item.description || "",
       organization: item.organization || "",
@@ -135,6 +147,12 @@ const createEmptyResearchItem = () => ({
 const normalizeResearchItem = (item) => {
   if (item && typeof item === "object") {
     return {
+      ...(item.publicationID != null
+        ? { publicationID: item.publicationID }
+        : {}),
+      ...(item.displayOrder != null
+        ? { displayOrder: item.displayOrder }
+        : {}),
       journal: item.journal || "",
       published: item.published || "",
       publicationLink: item.publicationLink || "",
@@ -578,7 +596,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     removeStructuredField("education", index, setEducationKeys);
 
   const clearEducationFile = (index, rowKey) => {
-    handleEducationChange(index, "file", null);
+    handleEducationChange(index, "image", null);
     setEducationFileResetKeys((prev) => ({
       ...prev,
       [rowKey]: (prev[rowKey] || 0) + 1,
@@ -772,7 +790,10 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
 
         // Format department data - departmentID is already set from the form
         if (submitData.departmentID) {
-          // Keep the departmentID as is since it's already selected from dropdown
+          const parsedDepartmentID = Number(submitData.departmentID);
+          if (!Number.isNaN(parsedDepartmentID)) {
+            submitData.departmentID = parsedDepartmentID;
+          }
           delete submitData.departmentName; // Remove the old field
         }
 
@@ -795,17 +816,17 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
               const normalized = normalizeEducationItem(edu);
               return {
                 educationType: normalized.educationType.trim(),
-                institutionName: normalized.institutionName.trim(),
+                institution: normalized.institution.trim(),
                 year: normalized.year.trim(),
-                file: normalized.file || null,
+                image: normalized.image || null,
               };
             })
             .filter(
               (edu) =>
                 edu.educationType !== "" ||
-                edu.institutionName !== "" ||
+                edu.institution !== "" ||
                 edu.year !== "" ||
-                Boolean(edu.file)
+                Boolean(edu.image)
             );
         }
         if (submitData.qualification) {
@@ -817,12 +838,18 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
           submitData.experienceDescription = submitData.experienceDescription
             .map((exp) => {
               const normalized = normalizeExperienceItem(exp);
+              const fromYear = normalized.fromYear.trim();
+              const toYear = normalized.toYear.trim();
               return {
+                ...(normalized.experienceID != null
+                  ? { experienceID: normalized.experienceID }
+                  : {}),
                 designation: normalized.designation.trim(),
                 hospitalName: normalized.hospitalName.trim(),
                 location: normalized.location.trim(),
-                fromYear: normalized.fromYear.trim(),
-                toYear: normalized.isCurrent ? "" : normalized.toYear.trim(),
+                fromYear: fromYear ? Number(fromYear) : null,
+                toYear:
+                  normalized.isCurrent || !toYear ? null : Number(toYear),
                 isCurrent: Boolean(normalized.isCurrent),
               };
             })
@@ -831,20 +858,28 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 exp.designation !== "" ||
                 exp.hospitalName !== "" ||
                 exp.location !== "" ||
-                exp.fromYear !== "" ||
-                exp.toYear !== "" ||
+                exp.fromYear !== null ||
+                exp.toYear !== null ||
                 exp.isCurrent
-            );
+            )
+            .map((exp, index) => ({
+              ...exp,
+              displayOrder: index + 1,
+            }));
         }
         if (submitData.awardsAndAchievements) {
           submitData.awardsAndAchievements = submitData.awardsAndAchievements
             .map((award) => {
               const normalized = normalizeAwardItem(award);
+              const year = normalized.year.trim();
               return {
+                ...(normalized.achievementID != null
+                  ? { achievementID: normalized.achievementID }
+                  : {}),
                 title: normalized.title.trim(),
                 description: normalized.description.trim(),
                 organization: normalized.organization.trim(),
-                year: normalized.year.trim(),
+                year: year ? Number(year) : null,
               };
             })
             .filter(
@@ -852,8 +887,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 award.title !== "" ||
                 award.description !== "" ||
                 award.organization !== "" ||
-                award.year !== ""
-            );
+                award.year !== null
+            )
+            .map((award, index) => ({
+              ...award,
+              displayOrder: index + 1,
+            }));
         }
         if (submitData.researchAndPublications) {
           submitData.researchAndPublications =
@@ -861,6 +900,9 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
               .map((research) => {
                 const normalized = normalizeResearchItem(research);
                 return {
+                  ...(normalized.publicationID != null
+                    ? { publicationID: normalized.publicationID }
+                    : {}),
                   journal: normalized.journal.trim(),
                   published: normalized.published.trim(),
                   publicationLink: normalized.publicationLink.trim(),
@@ -877,7 +919,11 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                   research.description !== "" ||
                   research.showOnUI ||
                   Boolean(research.image)
-              );
+              )
+              .map((research, index) => ({
+                ...research,
+                displayOrder: index + 1,
+              }));
         }
         if (submitData.professionalMemberships) {
           submitData.professionalMemberships =
@@ -1406,21 +1452,21 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                               <Col md="3" sm="12">
                                 <Label
                                   className="form-label small mb-1 text-black"
-                                  for={`institutionName${index}`}
+                                  for={`educationInstitution${index}`}
                                 >
                                   Institution / College Name
                                 </Label>
                                 <Input
                                   className="form-control"
                                   type="text"
-                                  id={`institutionName${index}`}
-                                  name={`institutionName${index}`}
+                                  id={`educationInstitution${index}`}
+                                  name={`educationInstitution${index}`}
                                   placeholder="Enter institution or college name"
-                                  value={eduItem.institutionName || ""}
+                                  value={eduItem.institution || ""}
                                   onChange={(e) =>
                                     handleEducationChange(
                                       index,
-                                      "institutionName",
+                                      "institution",
                                       e.target.value
                                     )
                                   }
@@ -1453,26 +1499,26 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                               <Col md="3" sm="10">
                                 <Label
                                   className="form-label small mb-1 text-black"
-                                  for={`educationFile${index}`}
+                                  for={`educationImage${index}`}
                                 >
                                   Certificate / Document
                                 </Label>
                                 <Input
-                                  key={`educationFile-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
+                                  key={`educationImage-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
                                   className="form-control"
                                   type="file"
-                                  id={`educationFile${index}`}
-                                  name={`educationFile${index}`}
-                                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                  id={`educationImage${index}`}
+                                  name={`educationImage${index}`}
+                                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,image/*"
                                   onChange={(e) =>
                                     handleEducationChange(
                                       index,
-                                      "file",
+                                      "image",
                                       e.target.files?.[0] || null
                                     )
                                   }
                                 />
-                                {renderFileStatus(eduItem.file, () =>
+                                {renderFileStatus(eduItem.image, () =>
                                   clearEducationFile(index, rowKey)
                                 )}
                               </Col>
