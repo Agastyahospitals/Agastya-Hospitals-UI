@@ -3724,6 +3724,38 @@ footer {
   gap: 7px;
 }
 
+.doctor-booking-slots-scroll {
+  max-height: 118px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.doctor-booking-slots-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.doctor-booking-slots-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.doctor-booking-empty {
+  min-height: 54px;
+  border-radius: 10px;
+  border: 1px dashed #d7e2ef;
+  background-color: #f8fafd;
+  color: #52657a;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 12px;
+}
+
 .doctor-booking-pill {
   display: flex;
   flex-direction: column;

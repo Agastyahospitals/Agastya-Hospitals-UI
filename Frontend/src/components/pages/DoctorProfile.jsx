@@ -141,7 +141,38 @@ const EducationThumbnail = ({ variant }) => {
 };
 
 const DEFAULT_HOSPITAL = "Agastya Hospitals, LB Nagar, Hyderabad";
-const DEFAULT_SLOTS = ["10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM"];
+
+const getTodayDateStr = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const formatDatePill = (dateInput) => {
+  if (!dateInput) return null;
+  const dateStr = String(dateInput).slice(0, 10);
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return {
+    dateStr,
+    dayLabel: dayNames[d.getDay()],
+    dateNum: String(d.getDate()),
+  };
+};
+
+const normalizeSlotList = (slots) => {
+  if (Array.isArray(slots)) {
+    return slots.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (typeof slots === "string") {
+    return slots.trim().split(/\s+/).filter(Boolean);
+  }
+  return [];
+};
 
 const stripHtml = (html) => {
   if (!html || typeof html !== "string") return "";
@@ -424,13 +455,15 @@ const DoctorProfile = () => {
   const [doctorProfile, setDoctorProfile] = useState(initialDoctor || {});
   const [loading, setLoading] = useState(false);
 
-  const upcomingDates = useMemo(() => getUpcomingDates(5), []);
+  const defaultUpcomingDates = useMemo(() => getUpcomingDates(5), []);
   const [selectedHospital, setSelectedHospital] = useState(DEFAULT_HOSPITAL);
+  const [dateOptions, setDateOptions] = useState(defaultUpcomingDates);
   const [selectedDate, setSelectedDate] = useState(
-    () => upcomingDates[0]?.dateStr || ""
+    () => defaultUpcomingDates[0]?.dateStr || ""
   );
-  const [availableSlots, setAvailableSlots] = useState(DEFAULT_SLOTS);
-  const [selectedSlot, setSelectedSlot] = useState(DEFAULT_SLOTS[0]);
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [selectedSlot, setSelectedSlot] = useState("");
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
   const [membershipIndex, setMembershipIndex] = useState(0);
   const publicationsScrollRef = useRef(null);
@@ -490,29 +523,97 @@ const DoctorProfile = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const loadSlots = async () => {
-      if (!doctorProfile?.doctorID || !selectedDate) {
-        setAvailableSlots(DEFAULT_SLOTS);
-        setSelectedSlot(DEFAULT_SLOTS[0]);
+    const loadScheduledDates = async () => {
+      if (!doctorProfile?.doctorID) {
+        setDateOptions(defaultUpcomingDates);
+        setSelectedDate(defaultUpcomingDates[0]?.dateStr || "");
         return;
       }
+      try {
+        const res = await axios.get(
+          `${SLOTS_API}?doctorID=${doctorProfile.doctorID}`
+        );
+        if (cancelled) return;
+        const slotDocs = Array.isArray(res.data)
+          ? res.data
+          : res.data?.data || res.data?.value || [];
+        const todayStr = getTodayDateStr();
+        const dateMap = new Map();
+
+        slotDocs.forEach((doc) => {
+          if (doc?.isActive === false) return;
+          (doc?.schedule || []).forEach((block) => {
+            (block?.eachSchedule || []).forEach((entry) => {
+              const dateStr = String(entry?.date || "").slice(0, 10);
+              const slots = [
+                ...normalizeSlotList(entry?.morningSlot),
+                ...normalizeSlotList(entry?.eveningSlot),
+              ];
+              if (dateStr >= todayStr && slots.length > 0 && !dateMap.has(dateStr)) {
+                const pill = formatDatePill(dateStr);
+                if (pill) dateMap.set(dateStr, pill);
+              }
+            });
+          });
+        });
+
+        const scheduledDates = Array.from(dateMap.values()).sort((a, b) =>
+          a.dateStr.localeCompare(b.dateStr)
+        );
+        const nextDates =
+          scheduledDates.length > 0 ? scheduledDates : defaultUpcomingDates;
+        setDateOptions(nextDates);
+        setSelectedDate((prev) =>
+          nextDates.some((d) => d.dateStr === prev)
+            ? prev
+            : nextDates[0]?.dateStr || ""
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setDateOptions(defaultUpcomingDates);
+        }
+      }
+    };
+    loadScheduledDates();
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorProfile?.doctorID, defaultUpcomingDates]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSlots = async () => {
+      if (!doctorProfile?.doctorID || !selectedDate) {
+        setAvailableSlots([]);
+        setSelectedSlot("");
+        return;
+      }
+      setIsLoadingSlots(true);
       try {
         const res = await axios.get(
           `${SLOTS_API}/available?doctorID=${doctorProfile.doctorID}&date=${selectedDate}`
         );
         if (cancelled) return;
+        if (res.data?.error) {
+          setAvailableSlots([]);
+          setSelectedSlot("");
+          return;
+        }
         const firstDay = res.data?.available?.[0];
         const fetched = [
-          ...(firstDay?.morningSlot || []),
-          ...(firstDay?.eveningSlot || []),
-        ].filter(Boolean);
-        const nextSlots = fetched.length > 0 ? fetched.slice(0, 5) : DEFAULT_SLOTS;
-        setAvailableSlots(nextSlots);
-        setSelectedSlot(nextSlots[0]);
+          ...normalizeSlotList(firstDay?.morningSlot),
+          ...normalizeSlotList(firstDay?.eveningSlot),
+        ];
+        setAvailableSlots(fetched);
+        setSelectedSlot(fetched[0] || "");
       } catch (error) {
         if (!cancelled) {
-          setAvailableSlots(DEFAULT_SLOTS);
-          setSelectedSlot(DEFAULT_SLOTS[0]);
+          setAvailableSlots([]);
+          setSelectedSlot("");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingSlots(false);
         }
       }
     };
@@ -958,55 +1059,77 @@ const DoctorProfile = () => {
 
                 <div className="doctor-booking-field">
                   <span className="doctor-booking-label">Select Date</span>
-                  <div className="doctor-booking-pills-grid">
-                    {upcomingDates.map((item) => {
-                      const isActive = selectedDate === item.dateStr;
-                      return (
-                        <button
-                          key={item.dateStr}
-                          type="button"
-                          className={`doctor-booking-pill ${isActive ? "is-active" : ""
+                  <div
+                    className={
+                      dateOptions.length > 5
+                        ? "doctor-booking-slots-scroll"
+                        : undefined
+                    }
+                  >
+                    <div className="doctor-booking-pills-grid">
+                      {dateOptions.map((item) => {
+                        const isActive = selectedDate === item.dateStr;
+                        return (
+                          <button
+                            key={item.dateStr}
+                            type="button"
+                            className={`doctor-booking-pill ${
+                              isActive ? "is-active" : ""
                             }`}
-                          onClick={() => setSelectedDate(item.dateStr)}
-                        >
-                          <span className="doctor-booking-pill-top">
-                            {item.dayLabel}
-                          </span>
-                          <span className="doctor-booking-pill-bottom">
-                            {item.dateNum}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            onClick={() => setSelectedDate(item.dateStr)}
+                          >
+                            <span className="doctor-booking-pill-top">
+                              {item.dayLabel}
+                            </span>
+                            <span className="doctor-booking-pill-bottom">
+                              {item.dateNum}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
                 <div className="doctor-booking-field">
                   <span className="doctor-booking-label">Available Slots</span>
-                  <div className="doctor-booking-pills-grid">
-                    {availableSlots.map((slot) => {
-                      const formatted = formatSlotDisplay(slot);
-                      const isActive = selectedSlot === slot;
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          className={`doctor-booking-pill is-slot ${isActive ? "is-active" : ""
-                            }`}
-                          onClick={() => setSelectedSlot(slot)}
-                        >
-                          <span className="doctor-booking-pill-top">
-                            {formatted.time}
-                          </span>
-                          {formatted.period && (
-                            <span className="doctor-booking-pill-bottom">
-                              {formatted.period}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {isLoadingSlots ? (
+                    <div className="doctor-booking-empty">
+                      Checking available slots...
+                    </div>
+                  ) : availableSlots.length === 0 ? (
+                    <div className="doctor-booking-empty">
+                      No slots available for this date
+                    </div>
+                  ) : (
+                    <div className="doctor-booking-slots-scroll">
+                      <div className="doctor-booking-pills-grid">
+                        {availableSlots.map((slot) => {
+                          const formatted = formatSlotDisplay(slot);
+                          const isActive = selectedSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              className={`doctor-booking-pill is-slot ${
+                                isActive ? "is-active" : ""
+                              }`}
+                              onClick={() => setSelectedSlot(slot)}
+                            >
+                              <span className="doctor-booking-pill-top">
+                                {formatted.time}
+                              </span>
+                              {formatted.period && (
+                                <span className="doctor-booking-pill-bottom">
+                                  {formatted.period}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <button
