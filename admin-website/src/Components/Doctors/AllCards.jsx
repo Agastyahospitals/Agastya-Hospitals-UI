@@ -7,7 +7,48 @@ import { deleteDoctor } from "../../slices/doctorsSlice";
 import { toasterConfig } from "../../utils";
 import Swal from "sweetalert2";
 import { useDispatch } from "react-redux";
-import { FaTrashAlt } from "react-icons/fa";
+import { FaTrashAlt, FaUserMd } from "react-icons/fa";
+import "./AllCards.css";
+
+const stripHtml = (html = "") => {
+  if (!html) return "";
+  return String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+};
+
+const DoctorAvatar = ({ src, alt }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <div className="doctor-profile-card__avatar-wrap">
+      {!src || imgFailed ? (
+        <FaUserMd className="doctor-profile-card__avatar-fallback" />
+      ) : (
+        <img
+          src={src}
+          className="doctor-profile-card__avatar"
+          alt={alt || "Doctor"}
+          onError={() => setImgFailed(true)}
+        />
+      )}
+    </div>
+  );
+};
+
+const DoctorMetaRow = ({ label, value }) => {
+  const displayValue = value && String(value).trim() ? value : "N/A";
+  return (
+    <li className="doctor-profile-card__meta-item">
+      <span className="doctor-profile-card__meta-bullet">•</span>
+      <span className="doctor-profile-card__meta-label">{label}:</span>
+      <span
+        className="doctor-profile-card__meta-value"
+        title={String(displayValue)}
+      >
+        {displayValue}
+      </span>
+    </li>
+  );
+};
 
 const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
   const [doctors, setDoctors] = useState([]);
@@ -19,7 +60,7 @@ const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
     try {
       setLoading(true);
       const data = await fetchDataGet(DOCTORS_API);
-      setDoctors(data.data);
+      setDoctors(Array.isArray(data?.data) ? data.data : []);
     } catch (error) {
       console.error("Error fetching doctors:", error);
     } finally {
@@ -49,18 +90,18 @@ const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
-          const response = await dispatch(deleteDoctor(id)); //await deleteSpeciality(id);
+          const response = await dispatch(deleteDoctor(id));
           if (response) {
             toasterConfig(
               "success",
               response.data?.message || "Deleted successfully"
             );
-            dispatch(fetchDoctorsData()); // fetchSpecialities(); // Refresh the list
+            fetchDoctorsData();
           } else {
-            toasterConfig("error", "Something went wrong");
+            toasterConfig("danger", "Something went wrong");
           }
         } catch (error) {
-          toasterConfig("error", "Something went wrong");
+          toasterConfig("danger", "Something went wrong");
         }
       }
     });
@@ -72,145 +113,95 @@ const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
 
   return (
     <Fragment>
-      {doctors.map((doctor) => {
+      {doctors.map((doctor, index) => {
+        const qualificationText = Array.isArray(doctor.qualification)
+          ? doctor.qualification.filter(Boolean).join(", ")
+          : doctor.qualification || "";
+        const contactText = `${doctor?.countryCode || ""}${
+          doctor?.countryCode && doctor?.mobile ? " - " : ""
+        }${doctor?.mobile || ""}`;
+        const languagesText = Array.isArray(doctor.languagesKnown)
+          ? doctor.languagesKnown.filter(Boolean).join(", ")
+          : doctor.languagesKnown || "";
+        const consultationText =
+          Array.isArray(doctor.opTimings) && doctor.opTimings.length > 0
+            ? doctor.opTimings.join(", ")
+            : "Not Available";
+        const expertiseText = stripHtml(doctor.expertise);
+
         return (
           <Col
-            key={doctor.id}
+            key={doctor._id || doctor.doctorID || doctor.id || index}
             xl="6"
             sm="12"
             xxl="4"
-            className="col-ed-6 box-col-6"
+            className="col-ed-6 box-col-6 doctor-grid-col"
           >
             <div
-              className="card border-1 shadow-xs rounded-4 mb-4 p-2"
+              className="doctor-profile-card"
               onClick={() => handleCardClick(doctor)}
-              style={{ cursor: "pointer" }}
             >
-              <div className="row g-0">
-                <div className="col-lg-4 col-md-4 col-sm-12 col-xs-12 text-center p-2">
-                  <img
+              <div className="doctor-profile-card__grid">
+                <div className="doctor-profile-card__left">
+                  <DoctorAvatar
                     src={doctor.profilePicture}
-                    className="img-fluid rounded-3"
-                    alt="Doctor"
+                    alt={doctor.fullName}
                   />
-                  <div>
-                    <FaTrashAlt
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteDoctor(doctor.doctorID);
-                      }}
-                      className="text-danger cursor-pointer"
-                      title="Delete Doctor"
-                      style={{
-                        position: "absolute",
-                        left: "10px",
-                        bottom: "10px",
-                      }}
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className="doctor-profile-card__delete-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteDoctor(doctor.doctorID);
+                    }}
+                    title="Delete Doctor"
+                    aria-label={`Delete ${doctor.fullName}`}
+                  >
+                    <FaTrashAlt size={13} />
+                  </button>
                 </div>
-                <div className="col-lg-8 col-md-8 col-sm-12 col-xs-12 pr-0 pt-2">
-                  <div className="card-body pl-1 p-0">
-                    <h5 className="card-title fw-bold mb-1">
-                      {doctor.fullName}
-                    </h5>
-                    <p
-                      className="mb-1 text-muted small"
-                      style={{
-                        display: "inline-block",
-                        maxWidth: "100%",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        verticalAlign: "bottom",
-                        fontSize: "12px !important",
-                      }}
-                      title={doctor.qualification.join(", ")}
-                    >
-                      {doctor.qualification.join(", ")}
-                    </p>
-                    <p
-                      className="text-primary fw-semibold mb-2"
-                      style={{
-                        display: "inline-block",
-                        maxWidth: "100%",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        verticalAlign: "bottom",
-                        fontSize: "12px !important",
-                      }}
-                      title={doctor.designation}
-                    >
-                      {doctor.designation}
-                    </p>
-                    <ul className="mb-3 small" style={{ listStyle: "inside" }}>
-                      <li className="text-muted mb-1">
-                        <strong>Gender:</strong>{" "}
-                        <span className="text-dark">{doctor.gender}</span>
-                      </li>
-                      <li className="text-muted mb-1">
-                        <strong>Contact:</strong>{" "}
-                        <span className="text-dark">
-                          {doctor?.countryCode}
-                          {doctor?.countryCode && " - "}
-                          {doctor.mobile}
-                        </span>
-                      </li>
-                      <li className="text-muted mb-1">
-                        <strong>Email:</strong>{" "}
-                        <span className="text-dark">{doctor.email}</span>
-                      </li>
-                      <li className="text-muted mb-1">
-                        <strong>Experience:</strong>{" "}
-                        <span className="text-dark">
-                          {doctor.yearsOfExperience} Years
-                        </span>
-                      </li>
-                      <li className="text-muted mb-1">
-                        <strong>Speaks:</strong>{" "}
-                        <span className="text-dark">
-                          {doctor.languagesKnown.join(", ")}
-                        </span>
-                      </li>
-                      <li className="text-muted mb-1">
-                        <strong className="me-1">Consultation:</strong>
-                        <span
-                          className="text-clamped-one text-dark"
-                          style={{
-                            display: "inline-block",
-                            maxWidth: "50%",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            verticalAlign: "bottom",
-                          }}
-                        >
-                          {doctor.opTimings && doctor.opTimings.length > 0
-                            ? doctor.opTimings.join(", ")
-                            : "Not Available"}
-                        </span>
-                      </li>
-                      <li className="text-muted mb-1 ql-snow">
-                        <strong className="me-1">Expertise:</strong>{" "}
-                        <span
-                          className="text-dark text-clamped-one ql-editor"
-                          style={{
-                            display: "inline-block",
-                            maxWidth: "60%",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            verticalAlign: "bottom",
-                            fontSize: "12px !important",
-                          }}
-                          dangerouslySetInnerHTML={{
-                            __html: doctor.expertise,
-                          }}
-                        />
-                      </li>
-                    </ul>
+
+                <div className="doctor-profile-card__right">
+                  <h5
+                    className="doctor-profile-card__name"
+                    title={doctor.fullName || ""}
+                  >
+                    {doctor.fullName || "N/A"}
+                  </h5>
+                  <div
+                    className="doctor-profile-card__qual"
+                    title={qualificationText}
+                  >
+                    {qualificationText || "N/A"}
                   </div>
+                  <div
+                    className="doctor-profile-card__designation"
+                    title={doctor.designation || ""}
+                  >
+                    {doctor.designation || "N/A"}
+                  </div>
+
+                  <ul className="doctor-profile-card__meta-list">
+                    <DoctorMetaRow label="Gender" value={doctor.gender} />
+                    <DoctorMetaRow label="Contact" value={contactText} />
+                    <DoctorMetaRow label="Email" value={doctor.email} />
+                    <DoctorMetaRow
+                      label="Experience"
+                      value={
+                        doctor.yearsOfExperience !== undefined &&
+                        doctor.yearsOfExperience !== null &&
+                        doctor.yearsOfExperience !== ""
+                          ? `${doctor.yearsOfExperience} Years`
+                          : "N/A"
+                      }
+                    />
+                    <DoctorMetaRow label="Speaks" value={languagesText} />
+                    <DoctorMetaRow
+                      label="Consultation"
+                      value={consultationText}
+                    />
+                    <DoctorMetaRow label="Expertise" value={expertiseText} />
+                  </ul>
                 </div>
               </div>
             </div>
@@ -220,4 +211,5 @@ const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
     </Fragment>
   );
 };
+
 export default AllCards;

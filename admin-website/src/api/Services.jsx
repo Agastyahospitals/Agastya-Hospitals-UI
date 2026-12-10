@@ -15,7 +15,9 @@ import {
   PATIENTS_API,
   HEALTH_PACKAGES_API,
   UpdatePassword_URL,
-  SMS_API
+  SMS_API,
+  TREATMENTS_API,
+  FAQS_API
 } from "./index";
 
 // Add request interceptor to include auth token
@@ -611,6 +613,92 @@ export const sendSMS = async (eventType, mobileNumber, additionalParam1 = null, 
     return response.data;
   } catch (error) {
     console.error("Error sending SMS:", error);
+    throw error;
+  }
+};
+
+// Treatments API functions
+export const createTreatment = async (treatmentData) => {
+  try {
+    const response = await axios.post(TREATMENTS_API, treatmentData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error creating treatment:", error);
+    throw error;
+  }
+};
+
+export const updateTreatment = async (id, treatmentData) => {
+  try {
+    const response = await axios.put(
+      `${TREATMENTS_API}?treatmentID=${id}`,
+      treatmentData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating treatment:", error);
+    throw error;
+  }
+};
+
+export const deleteTreatment = async (id) => {
+  try {
+    const response = await axios.delete(`${TREATMENTS_API}?treatmentID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting treatment:", error);
+    throw error;
+  }
+};
+
+// FAQs API functions
+export const createFaq = async (faqData) => {
+  try {
+    const response = await axios.post(FAQS_API, faqData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error creating FAQ:", error);
+    throw error;
+  }
+};
+
+export const updateFaq = async (id, faqData) => {
+  try {
+    const response = await axios.put(
+      `${FAQS_API}?faqID=${id}`,
+      faqData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating FAQ:", error);
+    throw error;
+  }
+};
+
+export const deleteFaq = async (id) => {
+  try {
+    const response = await axios.delete(`${FAQS_API}?faqID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting FAQ:", error);
     throw error;
   }
 };

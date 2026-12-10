@@ -13,6 +13,8 @@ import Patients from "../Components/Patients";
 import MedicalRecords from "../Components/MedicalRocords";
 import UserProfileCard from "../Components/UserProfile";
 import Testimonials from "../Components/Testimonials";
+import Treatments from "../Components/Treatments";
+import FAQs from "../Components/FAQs";
 
 export const routes = [
   { path: `/dashboard`, Component: <Default /> },
@@ -20,6 +22,7 @@ export const routes = [
   { path: `/patients`, Component: <Patients /> },
   { path: `/medical-records`, Component: <MedicalRecords /> },
   { path: `/specialities`, Component: <Specialities /> },
+  { path: `/treatments`, Component: <Treatments /> },
   { path: `/slot-management/add-slots`, Component: <AddSlots /> },
   { path: `/slot-management/manage-slots`, Component: <ManageSlots /> },
   { path: `/departments`, Component: <Departments /> },
@@ -28,6 +31,7 @@ export const routes = [
   { path: `/health-packages`, Component: <HealthPackages /> },
   { path: `/blog`, Component: <Blog /> },
   { path: `/testimonials`, Component: <Testimonials /> },
+  { path: `/faqs`, Component: <FAQs /> },
   { path: `/roles-permissions`, Component: <RolesPermissions /> },
   { path: `/my-profile`, Component: <UserProfileCard /> },
 ];

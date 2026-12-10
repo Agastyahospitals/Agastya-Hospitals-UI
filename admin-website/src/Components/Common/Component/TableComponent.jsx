@@ -1,6 +1,8 @@
 import React, { Fragment } from "react";
-import { Col, Card, CardHeader, Table, Input, Row } from "reactstrap";
+import { Col, Card, CardHeader, Table, Input } from "reactstrap";
+import { FaSearch, FaTimes } from "react-icons/fa";
 import { H5 } from "../../../AbstractElements";
+import "./TableComponent.css";
 
 const TableComponent = ({
   title,
@@ -13,38 +15,44 @@ const TableComponent = ({
   return (
     <Fragment>
       <Col sm="12" md={12} xs={12}>
-        <Card className="p-1">
+        <Card className="admin-table-card">
           {(title || isSearch) && (
-            <CardHeader className="py-2">
-              <Row>
+            <CardHeader className="admin-table-card__header">
+              <div>
                 {title ? (
-                  <Col md={4} sm={6} xs={12}>
-                    <H5>{title}</H5>
-                  </Col>
-                ) : (
-                  <Col md={4} sm={6} xs={12}></Col>
-                )}
-                <Col md={4} sm={6} xs={12}></Col>
-                {isSearch ? (
-                  <Col md={4} sm={6} xs={12}>
-                    <Input
-                      name="search"
-                      type="text"
-                      value={searchText}
-                      onChange={onSearch}
-                      placeholder="Search here - Name, ID, Status..."
-                    />
-                  </Col>
-                ) : (
-                  <Col md={4} sm={6} xs={12}></Col>
-                )}
-              </Row>
+                  <H5 className="admin-table-card__title">{title}</H5>
+                ) : null}
+              </div>
+              {isSearch && (
+                <div className="admin-table-search">
+                  <FaSearch className="admin-table-search__icon" />
+                  <Input
+                    name="search"
+                    type="text"
+                    value={searchText}
+                    onChange={onSearch}
+                    className="admin-table-search__input"
+                    placeholder="Search here - Name, ID, Status..."
+                  />
+                  {searchText && (
+                    <button
+                      type="button"
+                      className="admin-table-search__clear"
+                      onClick={() => onSearch({ target: { value: "" } })}
+                      title="Clear search"
+                      aria-label="Clear search"
+                    >
+                      <FaTimes size={10} />
+                    </button>
+                  )}
+                </div>
+              )}
             </CardHeader>
           )}
 
-          <div className="table-responsive">
-            <Table hover={true} className="table-border-horizontal">
-              <thead className="">
+          <div className="admin-table-responsive">
+            <Table hover={true} className="admin-data-table">
+              <thead>
                 <tr>
                   {headers.map((header) => (
                     <th key={header}>{header}</th>

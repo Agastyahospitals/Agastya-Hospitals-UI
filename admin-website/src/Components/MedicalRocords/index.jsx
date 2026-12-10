@@ -133,40 +133,48 @@ const MedicalRecords = () => {
                       ]}
                       tableBody={
                         <tbody>
-                          {patients.map((data, index) => (
-                            <tr key={index}>
-                              <td>{data.patientID}</td>
-                              <td>{data.fullName}</td>
-                              <td>{data.mobile}</td>
-                              <td>{data.email}</td>
-                                  <td>
-                                    <FaPencilAlt
-                                      color="#7366ff"
-                                      onClick={() => {
-                                        // If logged-in user is roleID 4 / roleName 'User', show view only
-                                        let userDetails = {};
-                                        try {
-                                          userDetails = JSON.parse(localStorage.getItem('userDetails')) || {};
-                                        } catch (e) {
-                                          userDetails = {};
-                                        }
-                                        const isReadOnlyUser =
-                                          Number(userDetails.roleID) === 4 ||
-                                          String(userDetails.roleName).toLowerCase() === 'user';
-
-                                        if (isReadOnlyUser) {
-                                          setPatientData(data);
-                                          setViewPatientDetails(true);
-                                        } else {
-                                          handleViewDetails(data);
-                                        }
-                                      }}
-                                      className="me-2 text-primary cursor-pointer"
-                                      title={"Edit Medical Records"}
-                                    />
-                                  </td>
+                          {patients.length === 0 ? (
+                            <tr>
+                              <td colSpan="5" className="text-center py-4 text-muted">
+                                No Medical Records found
+                              </td>
                             </tr>
-                          ))}
+                          ) : (
+                            patients.map((data, index) => (
+                              <tr key={index}>
+                                <td>{data.patientID}</td>
+                                <td className="fw-semibold">{data.fullName}</td>
+                                <td>{data.mobile}</td>
+                                <td>{data.email}</td>
+                                <td>
+                                  <FaPencilAlt
+                                    color="#7366ff"
+                                    onClick={() => {
+                                      // If logged-in user is roleID 4 / roleName 'User', show view only
+                                      let userDetails = {};
+                                      try {
+                                        userDetails = JSON.parse(localStorage.getItem('userDetails')) || {};
+                                      } catch (e) {
+                                        userDetails = {};
+                                      }
+                                      const isReadOnlyUser =
+                                        Number(userDetails.roleID) === 4 ||
+                                        String(userDetails.roleName).toLowerCase() === 'user';
+
+                                      if (isReadOnlyUser) {
+                                        setPatientData(data);
+                                        setViewPatientDetails(true);
+                                      } else {
+                                        handleViewDetails(data);
+                                      }
+                                    }}
+                                    className="me-2 text-primary cursor-pointer"
+                                    title={"Edit Medical Records"}
+                                  />
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       }
                     />

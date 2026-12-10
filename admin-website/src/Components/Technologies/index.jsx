@@ -83,44 +83,53 @@ const Technologies = () => {
                 headers={["Icon", "Name", "Speciality", "Action"]}
                 tableBody={
                   <tbody>
-                    {filteredTechnologies?.map((tech) => (
-                      <tr key={tech.technologyID}>
-                        <td>
-                          <img
-                            src={tech.icon}
-                            alt={tech.technologyName}
-                            style={{
-                              width: "50px",
-                              height: "50px",
-                              objectFit: "cover",
-                              borderRadius: "8px",
-                            }}
-                          />
-                        </td>
-                        <td>{tech.technologyName}</td>
-                        <td>{tech.speciality}</td>
-                        <td>
-                          <div className="d-flex  align-items-center">
-                            <FaPencilAlt
-                              color="#7366ff"
-                              onClick={() => editTechnology(tech)}
-                              className="me-2 text-primary cursor-pointer"
-                              title="Edit Technology"
-                            />
-                            &nbsp;&nbsp;<span className="text-muted">|</span>
-                            &nbsp;&nbsp;
-                            <FaTrashAlt
-                              onClick={() => {
-                                setTechId(tech.technologyID);
-                                setIsDeleteConfirmOpen(true);
-                              }}
-                              className="text-danger cursor-pointer"
-                              title="Delete Technology"
-                            />
-                          </div>
+                    {filteredTechnologies?.length === 0 ? (
+                      <tr>
+                        <td colSpan="4" className="text-center py-4 text-muted">
+                          No Technologies found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredTechnologies?.map((tech) => (
+                        <tr key={tech.technologyID}>
+                          <td>
+                            <img
+                              src={tech.icon}
+                              alt={tech.technologyName}
+                              style={{
+                                width: "44px",
+                                height: "44px",
+                                objectFit: "cover",
+                                borderRadius: "10px",
+                                border: "1px solid #e2e8f0",
+                              }}
+                            />
+                          </td>
+                          <td className="fw-semibold">{tech.technologyName}</td>
+                          <td>{tech.speciality}</td>
+                          <td>
+                            <div className="d-flex align-items-center">
+                              <FaPencilAlt
+                                color="#7366ff"
+                                onClick={() => editTechnology(tech)}
+                                className="me-2 text-primary cursor-pointer"
+                                title="Edit Technology"
+                              />
+                              &nbsp;&nbsp;<span className="text-muted">|</span>
+                              &nbsp;&nbsp;
+                              <FaTrashAlt
+                                onClick={() => {
+                                  setTechId(tech.technologyID);
+                                  setIsDeleteConfirmOpen(true);
+                                }}
+                                className="text-danger cursor-pointer"
+                                title="Delete Technology"
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 }
               />

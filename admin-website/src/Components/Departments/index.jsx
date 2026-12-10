@@ -103,34 +103,44 @@ const Departments = () => {
                 onSearch={(e) => setSearchText(e.target.value)}
                 tableBody={
                   <tbody>
-                    {filteredDepartments.map((data) => (
-                      <tr key={data._id}>
-                        <td>{data.departmentName}</td>
-                        <td>
-                          {format(new Date(data.createdAt), "dd/MM/yyyy")}
-                        </td>
-                        <td>
-                          {format(new Date(data.updatedAt), "dd/MM/yyyy")}
-                        </td>
-                        <td>
-                          <FaPencilAlt
-                            color="#7366ff"
-                            onClick={() => handleEdit(data)}
-                            className="me-2 text-primary cursor-pointer"
-                            title="Edit Speciality"
-                          />
-                          &nbsp;&nbsp;<span className="text-muted">|</span>
-                          &nbsp;&nbsp;
-                          <FaTrashAlt
-                            onClick={() =>
-                              handleDeleteDepartment(data.departmentID)
-                            }
-                            className="text-danger cursor-pointer"
-                            title="Delete Speciality"
-                          />
+                    {filteredDepartments?.length === 0 ? (
+                      <tr>
+                        <td colSpan="4" className="text-center py-4 text-muted">
+                          No Departments found
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredDepartments.map((data) => (
+                        <tr key={data._id}>
+                          <td className="fw-semibold">{data.departmentName}</td>
+                          <td>
+                            {format(new Date(data.createdAt), "dd/MM/yyyy")}
+                          </td>
+                          <td>
+                            {format(new Date(data.updatedAt), "dd/MM/yyyy")}
+                          </td>
+                          <td>
+                            <div className="d-flex align-items-center">
+                              <FaPencilAlt
+                                color="#7366ff"
+                                onClick={() => handleEdit(data)}
+                                className="me-2 text-primary cursor-pointer"
+                                title="Edit Department"
+                              />
+                              &nbsp;&nbsp;<span className="text-muted">|</span>
+                              &nbsp;&nbsp;
+                              <FaTrashAlt
+                                onClick={() =>
+                                  handleDeleteDepartment(data.departmentID)
+                                }
+                                className="text-danger cursor-pointer"
+                                title="Delete Department"
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 }
               />

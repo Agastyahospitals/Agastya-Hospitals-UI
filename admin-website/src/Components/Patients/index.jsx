@@ -121,40 +121,53 @@ const Patients = () => {
                       onSearch={(e) => setSearchText(e.target.value)}
                       tableBody={
                         <tbody>
-                          {filteredPatients.map((data, index) => (
-                            <tr key={index}>
-                              <td>{data.UHID}</td>
-                              <td>{data.fullName}</td>
-                              <td>{data.mobile}</td>
-                              <td>{data.email}</td>
-                              <td>
-                                <FaPencilAlt
-                                  color="#7366ff"
-                                  onClick={() => openPatientForm("Edit", data)}
-                                />
-                                &nbsp;&nbsp;
-                                <span className="text-muted">|</span>
-                                &nbsp;&nbsp;
-                                <Button
-                                  color="success"
-                                  outline
-                                  className="px-1"
-                                  size="sm"
-                                  onClick={() => handleViewDetails(data)}
-                                >
-                                  View Patient
-                                </Button>
-                                &nbsp;&nbsp;
-                                <span className="text-muted">|</span>
-                                &nbsp;&nbsp;
-                                <FaTrashAlt
-                                  color="#fc4438"
-                                  style={{ cursor: 'pointer' }}
-                                  onClick={() => handleDeletePatient(data.patientID)}
-                                />
+                          {filteredPatients.length === 0 ? (
+                            <tr>
+                              <td colSpan="5" className="text-center py-4 text-muted">
+                                No Patients found
                               </td>
                             </tr>
-                          ))}
+                          ) : (
+                            filteredPatients.map((data, index) => (
+                              <tr key={index}>
+                                <td>{data.UHID}</td>
+                                <td className="fw-semibold">{data.fullName}</td>
+                                <td>{data.mobile}</td>
+                                <td>{data.email}</td>
+                                <td>
+                                  <div className="d-flex align-items-center">
+                                    <FaPencilAlt
+                                      color="#7366ff"
+                                      className="cursor-pointer"
+                                      title="Edit Patient"
+                                      onClick={() => openPatientForm("Edit", data)}
+                                    />
+                                    &nbsp;&nbsp;
+                                    <span className="text-muted">|</span>
+                                    &nbsp;&nbsp;
+                                    <Button
+                                      color="success"
+                                      outline
+                                      className="px-2"
+                                      size="sm"
+                                      onClick={() => handleViewDetails(data)}
+                                    >
+                                      View Patient
+                                    </Button>
+                                    &nbsp;&nbsp;
+                                    <span className="text-muted">|</span>
+                                    &nbsp;&nbsp;
+                                    <FaTrashAlt
+                                      color="#fc4438"
+                                      className="cursor-pointer"
+                                      title="Delete Patient"
+                                      onClick={() => handleDeletePatient(data.patientID)}
+                                    />
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       }
                     />
