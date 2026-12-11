@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DOCTORS_API, SLOTS_API } from "../../api/services";
+import { DOCTORS_API, FAQS_API, SLOTS_API } from "../../api/services";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -482,6 +482,7 @@ const DoctorProfile = () => {
   const [canScrollPubUp, setCanScrollPubUp] = useState(false);
   const [canScrollPubDown, setCanScrollPubDown] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [doctorFaqs, setDoctorFaqs] = useState([]);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -634,6 +635,41 @@ const DoctorProfile = () => {
       cancelled = true;
     };
   }, [doctorProfile?.doctorID, selectedDate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadFaqs = async () => {
+      if (
+        doctorProfile?.doctorID === undefined ||
+        doctorProfile?.doctorID === null ||
+        doctorProfile?.doctorID === ""
+      ) {
+        setDoctorFaqs([]);
+        return;
+      }
+      try {
+        const res = await axios.get(
+          `${FAQS_API}?doctorID=${encodeURIComponent(doctorProfile.doctorID)}`
+        );
+        if (cancelled) return;
+        const rawFaqs = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+            ? res.data.data
+            : [];
+        setDoctorFaqs(rawFaqs);
+        setOpenFaqIndex(0);
+      } catch (error) {
+        if (!cancelled) {
+          setDoctorFaqs([]);
+        }
+      }
+    };
+    loadFaqs();
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorProfile?.doctorID]);
 
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
@@ -1087,16 +1123,26 @@ const DoctorProfile = () => {
   }, [doctorProfile.servicesOffered]);
 
   const faqItems = useMemo(() => {
-    if (!Array.isArray(doctorProfile.faqs) || doctorProfile.faqs.length === 0) {
+    if (!Array.isArray(doctorFaqs) || doctorFaqs.length === 0) {
       return [];
     }
-    return doctorProfile.faqs
+    const getDisplayOrder = (faq) => {
+      if (faq?.displayOrder === undefined || faq?.displayOrder === null || faq?.displayOrder === "") {
+        return Number.MAX_SAFE_INTEGER;
+      }
+      const parsed = Number(faq.displayOrder);
+      return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+    };
+    return [...doctorFaqs]
+      .filter((faq) => faq?.isActive !== false)
+      .sort((a, b) => getDisplayOrder(a) - getDisplayOrder(b))
       .map((faq) => ({
+        id: faq._id || faq.faqID,
         question: faq.question || faq.q || "",
         answer: faq.answer || faq.a || "",
       }))
       .filter((faq) => isMeaningfulValue(faq.question) && isMeaningfulValue(faq.answer));
-  }, [doctorProfile.faqs]);
+  }, [doctorFaqs]);
 
   const hasDynamicSections =
     educationCards.length > 0 ||
@@ -1675,22 +1721,20 @@ const DoctorProfile = () => {
                       )}
 
                       <div
-                        className={`flex-1 grid gap-6 ${
-                          visibleMemberships.length === 1
-                            ? "grid-cols-1 max-w-[340px]"
-                            : visibleMemberships.length === 2
+                        className={`flex-1 grid gap-6 ${visibleMemberships.length === 1
+                          ? "grid-cols-1 max-w-[340px]"
+                          : visibleMemberships.length === 2
                             ? "grid-cols-1 md:grid-cols-2 max-w-[700px]"
                             : "grid-cols-1 md:grid-cols-3"
-                        }`}
+                          }`}
                       >
                         {visibleMemberships.map((item, idx) => (
                           <div
                             key={`${item.code}-${idx}`}
-                            className={`relative min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${
-                              !hasMoreMemberships || idx === 0
-                                ? "flex"
-                                : "hidden md:flex"
-                            }`}
+                            className={`relative min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${!hasMoreMemberships || idx === 0
+                              ? "flex"
+                              : "hidden md:flex"
+                              }`}
                           >
                             <MembershipShieldBg id={`membership-shield-${idx}`} />
                             <div className="relative z-10 flex flex-col items-center text-center">
@@ -1893,7 +1937,7 @@ const DoctorProfile = () => {
                       {faqItems.map((faq, idx) => {
                         const isOpen = openFaqIndex === idx;
                         return (
-                          <div key={`${faq.question}-${idx}`}>
+                          <div key={faq.id || `${faq.question}-${idx}`}>
                             <button
                               type="button"
                               onClick={() =>
@@ -1912,9 +1956,9 @@ const DoctorProfile = () => {
                               )}
                             </button>
                             {isOpen && (
-                              <p className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed m-0">
-                                {faq.answer}
-                              </p>
+                              <p className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed m-0"
+                                dangerouslySetInnerHTML={{ __html: faq.answer }}
+                              />
                             )}
                           </div>
                         );
