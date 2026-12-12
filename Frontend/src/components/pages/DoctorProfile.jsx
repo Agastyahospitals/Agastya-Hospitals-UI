@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DOCTORS_API, FAQS_API, SLOTS_API } from "../../api/services";
+import { DOCTORS_API, SLOTS_API } from "../../api/services";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -482,7 +482,6 @@ const DoctorProfile = () => {
   const [canScrollPubUp, setCanScrollPubUp] = useState(false);
   const [canScrollPubDown, setCanScrollPubDown] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
-  const [doctorFaqs, setDoctorFaqs] = useState([]);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -635,41 +634,6 @@ const DoctorProfile = () => {
       cancelled = true;
     };
   }, [doctorProfile?.doctorID, selectedDate]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadFaqs = async () => {
-      if (
-        doctorProfile?.doctorID === undefined ||
-        doctorProfile?.doctorID === null ||
-        doctorProfile?.doctorID === ""
-      ) {
-        setDoctorFaqs([]);
-        return;
-      }
-      try {
-        const res = await axios.get(
-          `${FAQS_API}?doctorID=${encodeURIComponent(doctorProfile.doctorID)}`
-        );
-        if (cancelled) return;
-        const rawFaqs = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.data)
-            ? res.data.data
-            : [];
-        setDoctorFaqs(rawFaqs);
-        setOpenFaqIndex(0);
-      } catch (error) {
-        if (!cancelled) {
-          setDoctorFaqs([]);
-        }
-      }
-    };
-    loadFaqs();
-    return () => {
-      cancelled = true;
-    };
-  }, [doctorProfile?.doctorID]);
 
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
@@ -1123,7 +1087,7 @@ const DoctorProfile = () => {
   }, [doctorProfile.servicesOffered]);
 
   const faqItems = useMemo(() => {
-    if (!Array.isArray(doctorFaqs) || doctorFaqs.length === 0) {
+    if (!Array.isArray(doctorProfile.faqs) || doctorProfile.faqs.length === 0) {
       return [];
     }
     const getDisplayOrder = (faq) => {
@@ -1133,7 +1097,7 @@ const DoctorProfile = () => {
       const parsed = Number(faq.displayOrder);
       return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
     };
-    return [...doctorFaqs]
+    return [...doctorProfile.faqs]
       .filter((faq) => faq?.isActive !== false)
       .sort((a, b) => getDisplayOrder(a) - getDisplayOrder(b))
       .map((faq) => ({
@@ -1142,7 +1106,7 @@ const DoctorProfile = () => {
         answer: faq.answer || faq.a || "",
       }))
       .filter((faq) => isMeaningfulValue(faq.question) && isMeaningfulValue(faq.answer));
-  }, [doctorFaqs]);
+  }, [doctorProfile.faqs]);
 
   const hasDynamicSections =
     educationCards.length > 0 ||
@@ -1624,13 +1588,13 @@ const DoctorProfile = () => {
                       {expertiseCards.map((item, idx) => (
                         <div
                           key={`${item.title}-${idx}`}
-                          className="expertise-card flex flex-col justify-end"
+                          className="expertise-card flex flex-col items-center justify-center text-center"
                         >
                           <div>
                             <h3>{item.title}</h3>
-                            <p>{item.description}</p>
+                            {/* <p>{item.description}</p> */}
                           </div>
-                          <a
+                          {/* <a
                             href="#doctor-expertise-details"
                             onClick={(e) => {
                               e.preventDefault();
@@ -1641,7 +1605,7 @@ const DoctorProfile = () => {
                             className="inline-flex items-center gap-1.5 w-fit"
                           >
                             Read More &rarr;
-                          </a>
+                          </a> */}
                         </div>
                       ))}
                     </div>
@@ -1956,7 +1920,8 @@ const DoctorProfile = () => {
                               )}
                             </button>
                             {isOpen && (
-                              <p className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed m-0"
+                              <div
+                                className="pb-4 pr-6 text-[#475569] text-[12.5px] md:text-[13px] leading-relaxed [&>p]:m-0"
                                 dangerouslySetInnerHTML={{ __html: faq.answer }}
                               />
                             )}

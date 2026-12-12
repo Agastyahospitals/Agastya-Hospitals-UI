@@ -16,6 +16,7 @@ import { Breadcrumbs, Btn } from "../../AbstractElements";
 import HTMLTextEditor from "../Common/Component/HTMLTextEditor";
 import { MinusSquare, PlusSquare } from "react-feather";
 import ValidationAlert from "../Common/Component/ValidationAlert";
+import "./DoctorForm.css";
 import { countryCodes } from "../../api/countryCode";
 import {
   createDoctor,
@@ -201,6 +202,39 @@ const normalizeMembershipList = (membershipsData) => {
   return membershipsData.map(normalizeMembershipItem);
 };
 
+const stripHtml = (html = "") =>
+  typeof html === "string" ? html.replace(/<[^>]+>/g, "").trim() : "";
+
+const createEmptyFaqItem = (displayOrder = 1) => ({
+  question: "",
+  answer: "",
+  displayOrder:
+    displayOrder !== "" && displayOrder != null ? String(displayOrder) : "",
+  isActive: true,
+});
+
+const normalizeFaqItem = (item) => {
+  if (item && typeof item === "object") {
+    return {
+      ...(item.faqID != null ? { faqID: item.faqID } : {}),
+      question: item.question || "",
+      answer: item.answer || "",
+      displayOrder:
+        item.displayOrder != null ? String(item.displayOrder) : "",
+      isActive: item.isActive !== undefined ? Boolean(item.isActive) : true,
+    };
+  }
+  return createEmptyFaqItem();
+};
+
+const normalizeFaqList = (faqsData) => {
+  if (!Array.isArray(faqsData) || faqsData.length === 0) {
+    return [createEmptyFaqItem(1)];
+  }
+
+  return faqsData.map(normalizeFaqItem);
+};
+
 const renderFileStatus = (fileValue, onRemove) => {
   if (!fileValue) return null;
   const fileName =
@@ -244,6 +278,72 @@ const YEAR_OPTIONS = Array.from(
   (_, index) => String(currentYear - index)
 );
 
+const RepeatableSection = ({ title, count, addLabel, onAdd, children }) => (
+  <div className="doctor-repeatable-section">
+    <div className="doctor-repeatable-section__header">
+      <div className="doctor-repeatable-section__title-group">
+        <span className="doctor-repeatable-section__title">{title}</span>
+        <span className="doctor-repeatable-section__count">{count}</span>
+      </div>
+      <span
+        role="button"
+        tabIndex={0}
+        className="doctor-repeatable-icon-btn doctor-repeatable-icon-btn--add"
+        style={{ cursor: "pointer", color: "green" }}
+        onClick={onAdd}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onAdd();
+          }
+        }}
+        title={addLabel}
+        aria-label={addLabel}
+      >
+        <PlusSquare />
+      </span>
+    </div>
+    <div className="doctor-repeatable-section__body">{children}</div>
+  </div>
+);
+
+const RepeatableItemCard = ({
+  itemLabel,
+  index,
+  canRemove,
+  onRemove,
+  removeTitle,
+  children,
+}) => (
+  <div className="doctor-repeatable-card">
+    <div className="doctor-repeatable-card__header">
+      <span className="doctor-repeatable-card__badge">
+        {itemLabel} #{index + 1}
+      </span>
+      {canRemove && (
+        <span
+          role="button"
+          tabIndex={0}
+          className="doctor-repeatable-icon-btn doctor-repeatable-icon-btn--remove"
+          style={{ cursor: "pointer", color: "red" }}
+          onClick={onRemove}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onRemove();
+            }
+          }}
+          title={removeTitle}
+          aria-label={removeTitle}
+        >
+          <MinusSquare />
+        </span>
+      )}
+    </div>
+    {children}
+  </div>
+);
+
 const initialFormState = {
   fullName: "",
   mobile: "",
@@ -263,6 +363,7 @@ const initialFormState = {
   awardsAndAchievements: [createEmptyAwardItem()],
   researchAndPublications: [createEmptyResearchItem()],
   professionalMemberships: [createEmptyMembershipItem()],
+  faqs: [createEmptyFaqItem(1)],
   opTimings: [""],
   profilePicture: null,
   countryCode: "+91",
@@ -289,6 +390,7 @@ const initialFormErrors = {
   awardsAndAchievements: [""],
   researchAndPublications: [""],
   professionalMemberships: [""],
+  faqs: [""],
   opTimings: [""],
   profilePicture: null,
   countryCode: "",
@@ -317,6 +419,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const [researchFileResetKeys, setResearchFileResetKeys] = useState({});
   const nextMembershipKeyRef = useRef(1);
   const [membershipKeys, setMembershipKeys] = useState(["membership-0"]);
+  const nextFaqKeyRef = useRef(1);
+  const [faqKeys, setFaqKeys] = useState(["faq-0"]);
 
   // Fetch departments and specialities data
   const fetchData = async () => {
@@ -383,6 +487,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       const normalizedMemberships = normalizeMembershipList(
         initialData.professionalMemberships
       );
+      const normalizedFaqs = normalizeFaqList(initialData.faqs);
 
       setFormState({
         ...initialFormState,
@@ -394,6 +499,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         awardsAndAchievements: normalizedAwards,
         researchAndPublications: normalizedResearch,
         professionalMemberships: normalizedMemberships,
+        faqs: normalizedFaqs,
         qualification: initialData.qualification && initialData.qualification.length > 0 ? initialData.qualification : [""],
         opTimings: initialData.opTimings && initialData.opTimings.length > 0 ? initialData.opTimings : [""],
         languagesKnown: initialData.languagesKnown && initialData.languagesKnown.length > 0 ? initialData.languagesKnown : [""],
@@ -421,6 +527,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
           () => `membership-${nextMembershipKeyRef.current++}`
         )
       );
+      setFaqKeys(normalizedFaqs.map(() => `faq-${nextFaqKeyRef.current++}`));
     }
   }, [initialData, isEditMode, specialities]);
 
@@ -726,6 +833,131 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       setMembershipKeys
     );
 
+  const validateFaqItem = (item) => {
+    const normalized = normalizeFaqItem(item);
+    const question = normalized.question.trim();
+    const answerText = stripHtml(normalized.answer);
+    const displayOrder = normalized.displayOrder.trim();
+
+    if (!question && !answerText) {
+      return "";
+    }
+    if (!question) {
+      return "Question is required when answer is provided";
+    }
+    if (!answerText) {
+      return "Answer is required when question is provided";
+    }
+    if (
+      displayOrder !== "" &&
+      (Number.isNaN(Number(displayOrder)) ||
+        !Number.isInteger(Number(displayOrder)) ||
+        Number(displayOrder) < 1)
+    ) {
+      return "Display order must be a positive whole number";
+    }
+    return "";
+  };
+
+  const handleFaqChange = (index, fieldName, value) => {
+    const updatedFaqs = [...(formState.faqs || [])];
+    const currentItem = normalizeFaqItem(updatedFaqs[index]);
+    const nextItem = {
+      ...currentItem,
+      [fieldName]: value,
+    };
+
+    setFormState((prev) => {
+      const prevFaqs = [...(prev.faqs || [])];
+      const prevItem = normalizeFaqItem(prevFaqs[index]);
+      prevFaqs[index] = {
+        ...prevItem,
+        [fieldName]: value,
+      };
+      return { ...prev, faqs: prevFaqs };
+    });
+
+    if (isSubmitted) {
+      setFormErrors((prev) => {
+        const nextFaqErrors = Array.isArray(prev.faqs) ? [...prev.faqs] : [];
+        nextFaqErrors[index] = validateFaqItem(nextItem);
+        return { ...prev, faqs: nextFaqErrors };
+      });
+    }
+  };
+
+  const addFaqField = () => {
+    setFormState((prev) => {
+      const currentFaqs = Array.isArray(prev.faqs) ? prev.faqs : [];
+      const maxOrder = currentFaqs.reduce((max, item) => {
+        const order = Number(normalizeFaqItem(item).displayOrder);
+        return Number.isFinite(order) && order > max ? order : max;
+      }, 0);
+      return {
+        ...prev,
+        faqs: [...currentFaqs, createEmptyFaqItem(maxOrder + 1)],
+      };
+    });
+    setFormErrors((prev) => ({
+      ...prev,
+      faqs: [...(Array.isArray(prev.faqs) ? prev.faqs : []), ""],
+    }));
+    setFaqKeys((prev) => [...prev, `faq-${nextFaqKeyRef.current++}`]);
+  };
+
+  const removeFaqField = (index) =>
+    removeStructuredField("faqs", index, setFaqKeys);
+
+  const renderInlineListField = ({
+    name,
+    label,
+    colClass,
+    addLabel,
+    getPlaceholder,
+    showInvalid = false,
+  }) => {
+    const items = Array.isArray(formState[name]) ? formState[name] : [""];
+
+    return (
+      <Col className={colClass}>
+        <Label className="form-label" for={`${name}0`}>
+          {label}
+        </Label>
+        {items.map((field, index) => (
+          <Fragment key={`${name}-${index}`}>
+            <div className="d-flex align-items-center mb-2">
+              <Input
+                className="form-control"
+                type="text"
+                id={`${name}${index}`}
+                placeholder={getPlaceholder(index)}
+                name={`${name}${index}`}
+                value={field}
+                onChange={(e) => handleArrayChange(name, index, e.target.value)}
+                invalid={showInvalid ? !!formErrors[name]?.[index] : false}
+              />
+              &nbsp;&nbsp;
+              <span
+                style={{
+                  cursor: "pointer",
+                  color: index === 0 ? "green" : "red",
+                }}
+                title={index === 0 ? addLabel : `Remove ${label}`}
+                onClick={
+                  index === 0
+                    ? () => addArrayField(name)
+                    : () => removeArrayField(name, index)
+                }
+              >
+                {index === 0 ? <PlusSquare /> : <MinusSquare />}
+              </span>
+            </div>
+          </Fragment>
+        ))}
+      </Col>
+    );
+  };
+
   const onSubmit = async (e, data) => {
     e.preventDefault();
     setIsSubmitted(true);
@@ -733,25 +965,13 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
 
     const newformErrors = {};
     Object.keys(formState).forEach((key) => {
-      // if (
-      //   key === "educationQualification" ||
-      //   key === "opTimings" ||
-      //   key === "languagesKnown" ||
-      //   key === "servicesOffered"
-      // ) {
-      //   newformErrors[key] = formState[key].map((val, _i) =>
-      //     validateField(key, val)
-      //   );
-      // } else if (
-      //   key === "expertise" ||
-      //   key === "awardsAndAchievements" ||
-      //   key === "researchAndPublications" ||
-      //   key === "experienceDescription"
-      // ) {
-      //   newformErrors[key] = validateQuillField(key, formState[key]);
-      // } else {
-      newformErrors[key] = validateField(key, formState[key]);
-      // }
+      if (key === "faqs") {
+        newformErrors[key] = (formState.faqs || []).map((faq) =>
+          validateFaqItem(faq)
+        );
+      } else {
+        newformErrors[key] = validateField(key, formState[key]);
+      }
     });
 
     setFormErrors(newformErrors);
@@ -947,6 +1167,53 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 ...membership,
                 displayOrder: index + 1,
               }));
+        }
+        if (submitData.faqs) {
+          const filteredFaqs = submitData.faqs
+            .map((faq) => {
+              const normalized = normalizeFaqItem(faq);
+              const parsedFaqId =
+                normalized.faqID != null && normalized.faqID !== ""
+                  ? Number(normalized.faqID)
+                  : null;
+              const parsedDisplayOrder =
+                normalized.displayOrder.trim() !== ""
+                  ? Number(normalized.displayOrder)
+                  : null;
+
+              const answerText = stripHtml(normalized.answer);
+
+              return {
+                ...(parsedFaqId != null && !Number.isNaN(parsedFaqId)
+                  ? { faqID: parsedFaqId }
+                  : {}),
+                question: normalized.question.trim(),
+                answer: answerText ? normalized.answer.trim() : "",
+                displayOrder:
+                  parsedDisplayOrder != null &&
+                    !Number.isNaN(parsedDisplayOrder)
+                    ? parsedDisplayOrder
+                    : null,
+                isActive: Boolean(normalized.isActive),
+              };
+            })
+            .filter((faq) => faq.question !== "" || faq.answer !== "");
+
+          let nextFaqId =
+            filteredFaqs.reduce(
+              (maxId, faq) =>
+                faq.faqID != null && faq.faqID > maxId ? faq.faqID : maxId,
+              0
+            ) + 1;
+
+          submitData.faqs = filteredFaqs.map((faq, index) => ({
+            faqID: faq.faqID != null ? faq.faqID : nextFaqId++,
+            question: faq.question,
+            answer: faq.answer,
+            displayOrder:
+              faq.displayOrder != null ? faq.displayOrder : index + 1,
+            isActive: Boolean(faq.isActive),
+          }));
         }
         if (submitData.opTimings) {
           submitData.opTimings = submitData.opTimings.filter(
@@ -1243,162 +1510,6 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                       {/* <ValidationAlert error={formErrors.gender} /> */}
                     </Col>
                     <Col md="4 mb-3">
-                      <Label className="form-label" for="languagesKnown">
-                        Languages Known
-                      </Label>
-                      {formState.languagesKnown.map((field, index) => (
-                        <Fragment key={index}>
-                          <div className="d-flex align-items-center mb-2">
-                            <Input
-                              // className={`form-control${
-                              //   formErrors.languagesKnown[index]
-                              //     ? " is-invalid"
-                              //     : ""
-                              // }`}
-                              className="form-control"
-                              type="text"
-                              placeholder={
-                                "Enter Language " + Number(index + 1)
-                              }
-                              name={`languagesKnown${index}`}
-                              value={field}
-                              onChange={(e) =>
-                                handleArrayChange(
-                                  "languagesKnown",
-                                  index,
-                                  e.target.value
-                                )
-                              }
-                            // invalid={!!formErrors.languagesKnown[index]}
-                            />
-                            &nbsp;&nbsp;
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: index === 0 ? "green" : "red",
-                              }}
-                              onClick={
-                                index === 0
-                                  ? () => {
-                                    addArrayField("languagesKnown");
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      languagesKnown: [
-                                        ...(prev.languagesKnown || []),
-                                        "",
-                                      ],
-                                    }));
-                                  }
-                                  : () => {
-                                    removeArrayField("languagesKnown", index);
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      languagesKnown: (
-                                        prev.languagesKnown || []
-                                      ).filter((_, i) => i !== index),
-                                    }));
-                                  }
-                              }
-                            >
-                              {index === 0 ? <PlusSquare /> : <MinusSquare />}
-                            </span>
-                          </div>
-                          {/* <ValidationAlert
-                            error={formErrors.languagesKnown[index]}
-                          /> */}
-                        </Fragment>
-                      ))}
-                    </Col>
-                    <Col md="12 mb-3">
-                      <Label className="form-label" for="expertise">
-                        Areas of Expertise
-                      </Label>
-                      <HTMLTextEditor
-                        name="expertise"
-                        state={formState.expertise}
-                        handleChange={(value) =>
-                          handleQuillChange("expertise", value)
-                        }
-                        placeholder="Enter areas of expertise"
-                        onBlur={() => handleQuillBlur("expertise")}
-                      // errors={
-                      //   formErrors.expertise && (
-                      //     <div className="text-danger">
-                      //       {formErrors.expertise}
-                      //     </div>
-                      //   )
-                      // }
-                      />
-                    </Col>
-                    <Col md="6 mb-3">
-                      <Label className="form-label" for="servicesOffered">
-                        Services Offered
-                      </Label>
-                      {formState.servicesOffered.map((field, index) => (
-                        <Fragment key={index}>
-                          <div className="d-flex align-items-center mb-2">
-                            <Input
-                              // className={`form-control${
-                              //   formErrors.servicesOffered[index]
-                              //     ? " is-invalid"
-                              //     : ""
-                              // }`}
-                              className="form-control"
-                              type="text"
-                              placeholder={"Enter Service " + Number(index + 1)}
-                              name={`servicesOffered${index}`}
-                              value={field}
-                              onChange={(e) =>
-                                handleArrayChange(
-                                  "servicesOffered",
-                                  index,
-                                  e.target.value
-                                )
-                              }
-                              invalid={!!formErrors.servicesOffered[index]}
-                            />
-                            &nbsp;&nbsp;
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: index === 0 ? "green" : "red",
-                              }}
-                              onClick={
-                                index === 0
-                                  ? () => {
-                                    addArrayField("servicesOffered");
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      servicesOffered: [
-                                        ...(prev.servicesOffered || []),
-                                        "",
-                                      ],
-                                    }));
-                                  }
-                                  : () => {
-                                    removeArrayField(
-                                      "servicesOffered",
-                                      index
-                                    );
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      servicesOffered: (
-                                        prev.servicesOffered || []
-                                      ).filter((_, i) => i !== index),
-                                    }));
-                                  }
-                              }
-                            >
-                              {index === 0 ? <PlusSquare /> : <MinusSquare />}
-                            </span>
-                          </div>
-                          {/* <ValidationAlert
-                            error={formErrors.servicesOffered[index]}
-                          /> */}
-                        </Fragment>
-                      ))}
-                    </Col>
-                    <Col md="6 mb-3">
                       <Label className="form-label" for="consultingLocation">
                         Consulting Location
                       </Label>
@@ -1412,1004 +1523,932 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                       />
                       {/* <ValidationAlert error={formErrors.consultingLocation} /> */}
                     </Col>
+                    {renderInlineListField({
+                      name: "languagesKnown",
+                      label: "Languages Known",
+                      colClass: "col-md-4 mb-3",
+                      addLabel: "Add Language",
+                      getPlaceholder: (index) => `Enter Language ${index + 1}`,
+                    })}
+                    {/* <Col md="12 mb-3">
+                      <Label className="form-label" for="expertise">
+                        Areas of Expertise
+                      </Label>
+                      <HTMLTextEditor
+                        name="expertise"
+                        state={formState.expertise}
+                        handleChange={(value) =>
+                          handleQuillChange("expertise", value)
+                        }
+                        placeholder="Enter areas of expertise"
+                        onBlur={() => handleQuillBlur("expertise")}
+                    
+                      />
+                    </Col> */}
+                    {renderInlineListField({
+                      name: "qualification",
+                      label: "Qualification",
+                      colClass: "col-md-6 mb-3",
+                      addLabel: "Add Qualification",
+                      getPlaceholder: (index) =>
+                        `Enter Qualification ${index + 1}`,
+                      showInvalid: true,
+                    })}
+                  
+
                   </Row>
                   <Row>
                     <Col md="12 mb-3">
-                      <Label className="form-label">Education</Label>
-                      {formState.education.map((field, index) => {
-                        const rowKey = educationKeys[index] || `edu-fallback-${index}`;
-                        const eduItem = normalizeEducationItem(field);
+                      <RepeatableSection
+                        title="Education"
+                        count={(formState.education || []).length}
+                        addLabel="Add Education"
+                        onAdd={addEducationField}
+                      >
+                        {(formState.education || []).map((field, index) => {
+                          const rowKey =
+                            educationKeys[index] || `edu-fallback-${index}`;
+                          const eduItem = normalizeEducationItem(field);
 
-                        return (
-                          <div
-                            key={rowKey}
-                            className="border rounded-3 p-3 mb-2 bg-light"
-                          >
-                            <Row className="g-2 align-items-start">
-                              <Col md="3" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`educationType${index}`}
-                                >
-                                  Education Type
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`educationType${index}`}
-                                  name={`educationType${index}`}
-                                  placeholder="e.g., MBBS, MD, Fellowship"
-                                  value={eduItem.educationType || ""}
-                                  onChange={(e) =>
-                                    handleEducationChange(
-                                      index,
-                                      "educationType",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`educationInstitution${index}`}
-                                >
-                                  Institution / College Name
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`educationInstitution${index}`}
-                                  name={`educationInstitution${index}`}
-                                  placeholder="Enter institution or college name"
-                                  value={eduItem.institution || ""}
-                                  onChange={(e) =>
-                                    handleEducationChange(
-                                      index,
-                                      "institution",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="2" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`educationYear${index}`}
-                                >
-                                  Year
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  inputMode="numeric"
-                                  id={`educationYear${index}`}
-                                  name={`educationYear${index}`}
-                                  placeholder="e.g., 2018"
-                                  value={eduItem.year || ""}
-                                  onChange={(e) =>
-                                    handleEducationChange(
-                                      index,
-                                      "year",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="10">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`educationImage${index}`}
-                                >
-                                  Certificate / Document
-                                </Label>
-                                <Input
-                                  key={`educationImage-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
-                                  className="form-control"
-                                  type="file"
-                                  id={`educationImage${index}`}
-                                  name={`educationImage${index}`}
-                                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,image/*"
-                                  onChange={(e) =>
-                                    handleEducationChange(
-                                      index,
-                                      "image",
-                                      e.target.files?.[0] || null
-                                    )
-                                  }
-                                />
-                                {renderFileStatus(eduItem.image, () =>
-                                  clearEducationFile(index, rowKey)
-                                )}
-                              </Col>
-                              <Col
-                                md="1"
-                                sm="2"
-                                className="d-flex flex-column align-items-md-center"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center justify-content-md-center"
-                                  style={{ height: "38px" }}
-                                >
-                                  <span
-                                    style={{
-                                      cursor: "pointer",
-                                      color: index === 0 ? "green" : "red",
-                                    }}
-                                    title={
-                                      index === 0
-                                        ? "Add Education"
-                                        : "Remove Education"
-                                    }
-                                    onClick={
-                                      index === 0
-                                        ? addEducationField
-                                        : () => removeEducationField(index)
-                                    }
-                                  >
-                                    {index === 0 ? (
-                                      <PlusSquare />
-                                    ) : (
-                                      <MinusSquare />
-                                    )}
-                                  </span>
-                                </div>
-                              </Col>
-                            </Row>
-                          </div>
-                        );
-                      })}
-                    </Col>
-                  </Row>
-                  <Row>
-                    <Col md="8 mb-3">
-                      <Label>Qualification</Label>
-                      {formState.qualification.map((field, index) => (
-                        <Fragment key={index}>
-                          <div className="d-flex align-items-center mb-2">
-                            <Input
-                              // className={`form-control${
-                              //   formErrors.educationQualification[index]
-                              //     ? " is-invalid"
-                              //     : ""
-                              // }`}
-                              className="form-control"
-                              type="text"
-                              placeholder={
-                                "Enter Qualification " + Number(index + 1)
-                              }
-                              name={`qualification${index}`}
-                              value={field}
-                              onChange={(e) =>
-                                handleArrayChange(
-                                  "qualification",
-                                  index,
-                                  e.target.value
-                                )
-                              }
-                              invalid={!!formErrors.qualification[index]}
-                            />
-                            &nbsp;&nbsp;
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: index === 0 ? "green" : "red",
-                              }}
-                              onClick={
-                                index === 0
-                                  ? () => {
-                                    addArrayField("qualification");
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      qualification: [
-                                        ...(prev.qualification || []),
-                                        "",
-                                      ],
-                                    }));
-                                  }
-                                  : () => {
-                                    removeArrayField("qualification", index);
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      qualification: (
-                                        prev.qualification || []
-                                      ).filter((_, i) => i !== index),
-                                    }));
-                                  }
-                              }
+                          return (
+                            <RepeatableItemCard
+                              key={rowKey}
+                              itemLabel="Education"
+                              index={index}
+                              canRemove={(formState.education || []).length > 1}
+                              onRemove={() => removeEducationField(index)}
+                              removeTitle="Remove Education"
                             >
-                              {index === 0 ? <PlusSquare /> : <MinusSquare />}
-                            </span>
-                          </div>
-                          {/* <ValidationAlert
-                            error={formErrors.qualification[index]}
-                          /> */}
-                        </Fragment>
-                      ))}
-                    </Col>
-                  </Row>
-                  <Row>
-                    <Col md="12 mb-3">
-                      <Label className="form-label">Experience</Label>
-                      {formState.experienceDescription?.map((field, index) => {
-                        const rowKey =
-                          experienceKeys[index] || `exp-fallback-${index}`;
-                        const expItem = normalizeExperienceItem(field);
-                        const toYearOptions = expItem.fromYear
-                          ? YEAR_OPTIONS.filter(
-                              (year) => Number(year) >= Number(expItem.fromYear)
-                            )
-                          : YEAR_OPTIONS;
-
-                        return (
-                          <div
-                            key={rowKey}
-                            className="border rounded-3 p-3 mb-2 bg-light"
-                          >
-                            <Row className="g-2 align-items-start">
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`experienceDesignation${index}`}
-                                >
-                                  Designation
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`experienceDesignation${index}`}
-                                  name={`experienceDesignation${index}`}
-                                  placeholder="e.g., Senior Consultant"
-                                  value={expItem.designation || ""}
-                                  onChange={(e) =>
-                                    handleExperienceChange(
-                                      index,
-                                      "designation",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`experienceHospitalName${index}`}
-                                >
-                                  Hospital Name
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`experienceHospitalName${index}`}
-                                  name={`experienceHospitalName${index}`}
-                                  placeholder="Enter hospital name"
-                                  value={expItem.hospitalName || ""}
-                                  onChange={(e) =>
-                                    handleExperienceChange(
-                                      index,
-                                      "hospitalName",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="10">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`experienceLocation${index}`}
-                                >
-                                  Location
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`experienceLocation${index}`}
-                                  name={`experienceLocation${index}`}
-                                  placeholder="Enter location"
-                                  value={expItem.location || ""}
-                                  onChange={(e) =>
-                                    handleExperienceChange(
-                                      index,
-                                      "location",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col
-                                md="1"
-                                sm="2"
-                                className="d-flex flex-column align-items-md-center"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center justify-content-md-center"
-                                  style={{ height: "38px" }}
-                                >
-                                  <span
-                                    style={{
-                                      cursor: "pointer",
-                                      color: index === 0 ? "green" : "red",
-                                    }}
-                                    title={
-                                      index === 0
-                                        ? "Add Experience"
-                                        : "Remove Experience"
-                                    }
-                                    onClick={
-                                      index === 0
-                                        ? addExperienceField
-                                        : () => removeExperienceField(index)
-                                    }
+                              <Row className="g-3 align-items-start">
+                                <Col md="3" sm="12">
+                                  <Label
+                                    className="doctor-repeatable-label"
+                                    for={`educationType${index}`}
                                   >
-                                    {index === 0 ? (
-                                      <PlusSquare />
-                                    ) : (
-                                      <MinusSquare />
-                                    )}
-                                  </span>
-                                </div>
-                              </Col>
-                              <Col md="4" sm="6">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`experienceFromYear${index}`}
-                                >
-                                  From Year
-                                </Label>
-                                <Input
-                                  className="form-control digits"
-                                  type="select"
-                                  id={`experienceFromYear${index}`}
-                                  name={`experienceFromYear${index}`}
-                                  value={expItem.fromYear || ""}
-                                  onChange={(e) =>
-                                    handleExperienceChange(
-                                      index,
-                                      "fromYear",
-                                      e.target.value
-                                    )
-                                  }
-                                >
-                                  <option value="">Select From Year</option>
-                                  {YEAR_OPTIONS.map((year) => (
-                                    <option key={year} value={year}>
-                                      {year}
-                                    </option>
-                                  ))}
-                                </Input>
-                              </Col>
-                              <Col md="4" sm="6">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`experienceToYear${index}`}
-                                >
-                                  To Year
-                                </Label>
-                                <Input
-                                  className="form-control digits"
-                                  type="select"
-                                  id={`experienceToYear${index}`}
-                                  name={`experienceToYear${index}`}
-                                  value={
-                                    expItem.isCurrent
-                                      ? ""
-                                      : expItem.toYear || ""
-                                  }
-                                  disabled={Boolean(expItem.isCurrent)}
-                                  onChange={(e) =>
-                                    handleExperienceChange(
-                                      index,
-                                      "toYear",
-                                      e.target.value
-                                    )
-                                  }
-                                >
-                                  <option value="">
-                                    {expItem.isCurrent
-                                      ? "Present"
-                                      : "Select To Year"}
-                                  </option>
-                                  {toYearOptions.map((year) => (
-                                    <option key={year} value={year}>
-                                      {year}
-                                    </option>
-                                  ))}
-                                </Input>
-                              </Col>
-                              <Col
-                                md="3"
-                                sm="12"
-                                className="d-flex flex-column"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center gap-2"
-                                  style={{ minHeight: "38px" }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    id={`experienceIsCurrent${index}`}
-                                    name={`experienceIsCurrent${index}`}
-                                    checked={Boolean(expItem.isCurrent)}
+                                    Education Type
+                                  </Label>
+                                  <Input
+                                    className="form-control"
+                                    type="text"
+                                    id={`educationType${index}`}
+                                    name={`educationType${index}`}
+                                    placeholder="e.g., MBBS, MD, Fellowship"
+                                    value={eduItem.educationType || ""}
                                     onChange={(e) =>
-                                      handleExperienceChange(
+                                      handleEducationChange(
                                         index,
-                                        "isCurrent",
-                                        e.target.checked
+                                        "educationType",
+                                        e.target.value
                                       )
                                     }
-                                    style={{
-                                      width: "16px",
-                                      height: "16px",
-                                      cursor: "pointer",
-                                      flexShrink: 0,
-                                      accentColor: "var(--theme-default, #7366ff)",
-                                    }}
                                   />
+                                </Col>
+                                <Col md="4" sm="12">
                                   <Label
-                                    className="small text-black mb-0 text-nowrap"
-                                    for={`experienceIsCurrent${index}`}
-                                    style={{ cursor: "pointer" }}
+                                    className="doctor-repeatable-label"
+                                    for={`educationInstitution${index}`}
                                   >
-                                    Currently Working
+                                    Institution / College Name
                                   </Label>
-                                </div>
-                              </Col>
-                            </Row>
-                          </div>
-                        );
-                      })}
-                    </Col>
-                    <Col md="12 mb-3">
-                      <Label className="form-label">
-                        Awards & Achievements
-                      </Label>
-                      {formState.awardsAndAchievements.map((field, index) => {
-                        const rowKey =
-                          awardKeys[index] || `award-fallback-${index}`;
-                        const awardItem = normalizeAwardItem(field);
-
-                        return (
-                          <div
-                            key={rowKey}
-                            className="border rounded-3 p-3 mb-2 bg-light"
-                          >
-                            <Row className="g-2 align-items-start">
-                              <Col md="3" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`awardTitle${index}`}
-                                >
-                                  Title
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`awardTitle${index}`}
-                                  name={`awardTitle${index}`}
-                                  placeholder="Enter award title"
-                                  value={awardItem.title || ""}
-                                  onChange={(e) =>
-                                    handleAwardChange(
-                                      index,
-                                      "title",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`awardDescription${index}`}
-                                >
-                                  Description
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`awardDescription${index}`}
-                                  name={`awardDescription${index}`}
-                                  placeholder="Enter description"
-                                  value={awardItem.description || ""}
-                                  onChange={(e) =>
-                                    handleAwardChange(
-                                      index,
-                                      "description",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`awardOrganization${index}`}
-                                >
-                                  Organization
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`awardOrganization${index}`}
-                                  name={`awardOrganization${index}`}
-                                  placeholder="Enter organization"
-                                  value={awardItem.organization || ""}
-                                  onChange={(e) =>
-                                    handleAwardChange(
-                                      index,
-                                      "organization",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="2" sm="10">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`awardYear${index}`}
-                                >
-                                  Year
-                                </Label>
-                                <Input
-                                  className="form-control digits"
-                                  type="select"
-                                  id={`awardYear${index}`}
-                                  name={`awardYear${index}`}
-                                  value={awardItem.year || ""}
-                                  onChange={(e) =>
-                                    handleAwardChange(
-                                      index,
-                                      "year",
-                                      e.target.value
-                                    )
-                                  }
-                                >
-                                  <option value="">Select Year</option>
-                                  {YEAR_OPTIONS.map((year) => (
-                                    <option key={year} value={year}>
-                                      {year}
-                                    </option>
-                                  ))}
-                                </Input>
-                              </Col>
-                              <Col
-                                md="1"
-                                sm="2"
-                                className="d-flex flex-column align-items-md-center"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center justify-content-md-center"
-                                  style={{ height: "38px" }}
-                                >
-                                  <span
-                                    style={{
-                                      cursor: "pointer",
-                                      color: index === 0 ? "green" : "red",
-                                    }}
-                                    title={
-                                      index === 0
-                                        ? "Add Award"
-                                        : "Remove Award"
-                                    }
-                                    onClick={
-                                      index === 0
-                                        ? addAwardField
-                                        : () => removeAwardField(index)
-                                    }
-                                  >
-                                    {index === 0 ? (
-                                      <PlusSquare />
-                                    ) : (
-                                      <MinusSquare />
-                                    )}
-                                  </span>
-                                </div>
-                              </Col>
-                            </Row>
-                          </div>
-                        );
-                      })}
-                    </Col>
-                    <Col md="12 mb-3">
-                      <Label className="form-label">
-                        Research & Publications
-                      </Label>
-                      {formState.researchAndPublications?.map((field, index) => {
-                        const rowKey =
-                          researchKeys[index] || `research-fallback-${index}`;
-                        const researchItem = normalizeResearchItem(field);
-
-                        return (
-                          <div
-                            key={rowKey}
-                            className="border rounded-3 p-3 mb-2 bg-light"
-                          >
-                            <Row className="g-2 align-items-start">
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`researchJournal${index}`}
-                                >
-                                  Journal
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`researchJournal${index}`}
-                                  name={`researchJournal${index}`}
-                                  placeholder="Enter journal name"
-                                  value={researchItem.journal || ""}
-                                  onChange={(e) =>
-                                    handleResearchChange(
-                                      index,
-                                      "journal",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`researchPublished${index}`}
-                                >
-                                  Published
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`researchPublished${index}`}
-                                  name={`researchPublished${index}`}
-                                  placeholder="e.g., 2024 or Jan 2024"
-                                  value={researchItem.published || ""}
-                                  onChange={(e) =>
-                                    handleResearchChange(
-                                      index,
-                                      "published",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="3" sm="10">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`researchPublicationLink${index}`}
-                                >
-                                  Publication Link
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`researchPublicationLink${index}`}
-                                  name={`researchPublicationLink${index}`}
-                                  placeholder="Enter publication link"
-                                  value={researchItem.publicationLink || ""}
-                                  onChange={(e) =>
-                                    handleResearchChange(
-                                      index,
-                                      "publicationLink",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col
-                                md="1"
-                                sm="2"
-                                className="d-flex flex-column align-items-md-center"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center justify-content-md-center"
-                                  style={{ height: "38px" }}
-                                >
-                                  <span
-                                    style={{
-                                      cursor: "pointer",
-                                      color: index === 0 ? "green" : "red",
-                                    }}
-                                    title={
-                                      index === 0
-                                        ? "Add Research & Publication"
-                                        : "Remove Research & Publication"
-                                    }
-                                    onClick={
-                                      index === 0
-                                        ? addResearchField
-                                        : () => removeResearchField(index)
-                                    }
-                                  >
-                                    {index === 0 ? (
-                                      <PlusSquare />
-                                    ) : (
-                                      <MinusSquare />
-                                    )}
-                                  </span>
-                                </div>
-                              </Col>
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`researchDescription${index}`}
-                                >
-                                  Description
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`researchDescription${index}`}
-                                  name={`researchDescription${index}`}
-                                  placeholder="Enter description"
-                                  value={researchItem.description || ""}
-                                  onChange={(e) =>
-                                    handleResearchChange(
-                                      index,
-                                      "description",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`researchImage${index}`}
-                                >
-                                  Image
-                                </Label>
-                                <Input
-                                  key={`researchImage-${rowKey}-${researchFileResetKeys[rowKey] || 0}`}
-                                  className="form-control"
-                                  type="file"
-                                  id={`researchImage${index}`}
-                                  name={`researchImage${index}`}
-                                  accept="image/*"
-                                  onChange={(e) =>
-                                    handleResearchChange(
-                                      index,
-                                      "image",
-                                      e.target.files?.[0] || null
-                                    )
-                                  }
-                                />
-                                {renderFileStatus(researchItem.image, () =>
-                                  clearResearchFile(index, rowKey)
-                                )}
-                              </Col>
-                              <Col
-                                md="3"
-                                sm="12"
-                                className="d-flex flex-column"
-                              >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center gap-2"
-                                  style={{ minHeight: "38px" }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    id={`researchShowOnUI${index}`}
-                                    name={`researchShowOnUI${index}`}
-                                    checked={Boolean(researchItem.showOnUI)}
+                                  <Input
+                                    className="form-control"
+                                    type="text"
+                                    id={`educationInstitution${index}`}
+                                    name={`educationInstitution${index}`}
+                                    placeholder="Enter institution or college name"
+                                    value={eduItem.institution || ""}
                                     onChange={(e) =>
-                                      handleResearchChange(
+                                      handleEducationChange(
                                         index,
-                                        "showOnUI",
-                                        e.target.checked
+                                        "institution",
+                                        e.target.value
                                       )
                                     }
-                                    style={{
-                                      width: "16px",
-                                      height: "16px",
-                                      cursor: "pointer",
-                                      flexShrink: 0,
-                                      accentColor:
-                                        "var(--theme-default, #7366ff)",
-                                    }}
                                   />
+                                </Col>
+                                <Col md="2" sm="6">
                                   <Label
-                                    className="small text-black mb-0 text-nowrap"
-                                    for={`researchShowOnUI${index}`}
-                                    style={{ cursor: "pointer" }}
+                                    className="doctor-repeatable-label"
+                                    for={`educationYear${index}`}
                                   >
-                                    Show on UI
+                                    Year
                                   </Label>
-                                </div>
-                              </Col>
-                            </Row>
-                          </div>
-                        );
-                      })}
+                                  <Input
+                                    className="form-control"
+                                    type="text"
+                                    inputMode="numeric"
+                                    id={`educationYear${index}`}
+                                    name={`educationYear${index}`}
+                                    placeholder="e.g., 2018"
+                                    value={eduItem.year || ""}
+                                    onChange={(e) =>
+                                      handleEducationChange(
+                                        index,
+                                        "year",
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </Col>
+                                <Col md="3" sm="6">
+                                  <Label
+                                    className="doctor-repeatable-label"
+                                    for={`educationImage${index}`}
+                                  >
+                                    Certificate / Document
+                                  </Label>
+                                  <Input
+                                    key={`educationImage-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
+                                    className="form-control"
+                                    type="file"
+                                    id={`educationImage${index}`}
+                                    name={`educationImage${index}`}
+                                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,image/*"
+                                    onChange={(e) =>
+                                      handleEducationChange(
+                                        index,
+                                        "image",
+                                        e.target.files?.[0] || null
+                                      )
+                                    }
+                                  />
+                                  {renderFileStatus(eduItem.image, () =>
+                                    clearEducationFile(index, rowKey)
+                                  )}
+                                </Col>
+                              </Row>
+                            </RepeatableItemCard>
+                          );
+                        })}
+                      </RepeatableSection>
+                    </Col>
+                  </Row>
+
+                  <Row>
+                    <Col md="12 mb-3">
+                      <RepeatableSection
+                        title="Professional Experience"
+                        count={(formState.experienceDescription || []).length}
+                        addLabel="Add Experience"
+                        onAdd={addExperienceField}
+                      >
+                        {(formState.experienceDescription || []).map(
+                          (field, index) => {
+                            const rowKey =
+                              experienceKeys[index] || `exp-fallback-${index}`;
+                            const expItem = normalizeExperienceItem(field);
+                            const toYearOptions = expItem.fromYear
+                              ? YEAR_OPTIONS.filter(
+                                  (year) =>
+                                    Number(year) >= Number(expItem.fromYear)
+                                )
+                              : YEAR_OPTIONS;
+
+                            return (
+                              <RepeatableItemCard
+                                key={rowKey}
+                                itemLabel="Experience"
+                                index={index}
+                                canRemove={
+                                  (formState.experienceDescription || []).length >
+                                  1
+                                }
+                                onRemove={() => removeExperienceField(index)}
+                                removeTitle="Remove Experience"
+                              >
+                                <Row className="g-3 align-items-start">
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceDesignation${index}`}
+                                    >
+                                      Designation
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`experienceDesignation${index}`}
+                                      name={`experienceDesignation${index}`}
+                                      placeholder="e.g., Senior Consultant"
+                                      value={expItem.designation || ""}
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "designation",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceHospitalName${index}`}
+                                    >
+                                      Hospital Name
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`experienceHospitalName${index}`}
+                                      name={`experienceHospitalName${index}`}
+                                      placeholder="Enter hospital name"
+                                      value={expItem.hospitalName || ""}
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "hospitalName",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceLocation${index}`}
+                                    >
+                                      Location
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`experienceLocation${index}`}
+                                      name={`experienceLocation${index}`}
+                                      placeholder="Enter location"
+                                      value={expItem.location || ""}
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "location",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="6">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceFromYear${index}`}
+                                    >
+                                      From Year
+                                    </Label>
+                                    <Input
+                                      className="form-control digits"
+                                      type="select"
+                                      id={`experienceFromYear${index}`}
+                                      name={`experienceFromYear${index}`}
+                                      value={expItem.fromYear || ""}
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "fromYear",
+                                          e.target.value
+                                        )
+                                      }
+                                    >
+                                      <option value="">Select From Year</option>
+                                      {YEAR_OPTIONS.map((year) => (
+                                        <option key={year} value={year}>
+                                          {year}
+                                        </option>
+                                      ))}
+                                    </Input>
+                                  </Col>
+                                  <Col md="4" sm="6">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceToYear${index}`}
+                                    >
+                                      To Year
+                                    </Label>
+                                    <Input
+                                      className="form-control digits"
+                                      type="select"
+                                      id={`experienceToYear${index}`}
+                                      name={`experienceToYear${index}`}
+                                      value={
+                                        expItem.isCurrent
+                                          ? ""
+                                          : expItem.toYear || ""
+                                      }
+                                      disabled={Boolean(expItem.isCurrent)}
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "toYear",
+                                          e.target.value
+                                        )
+                                      }
+                                    >
+                                      <option value="">
+                                        {expItem.isCurrent
+                                          ? "Present"
+                                          : "Select To Year"}
+                                      </option>
+                                      {toYearOptions.map((year) => (
+                                        <option key={year} value={year}>
+                                          {year}
+                                        </option>
+                                      ))}
+                                    </Input>
+                                  </Col>
+                                  <Col
+                                    md="4"
+                                    sm="12"
+                                    className="d-flex flex-column"
+                                  >
+                                    <Label className="doctor-repeatable-label d-none d-md-block">
+                                      &nbsp;
+                                    </Label>
+                                    <div className="doctor-repeatable-checkbox-wrap">
+                                      <input
+                                        type="checkbox"
+                                        className="doctor-repeatable-checkbox"
+                                        id={`experienceIsCurrent${index}`}
+                                        name={`experienceIsCurrent${index}`}
+                                        checked={Boolean(expItem.isCurrent)}
+                                        onChange={(e) =>
+                                          handleExperienceChange(
+                                            index,
+                                            "isCurrent",
+                                            e.target.checked
+                                          )
+                                        }
+                                      />
+                                      <Label
+                                        className="doctor-repeatable-checkbox-label"
+                                        for={`experienceIsCurrent${index}`}
+                                      >
+                                        Currently Working
+                                      </Label>
+                                    </div>
+                                  </Col>
+                                </Row>
+                              </RepeatableItemCard>
+                            );
+                          }
+                        )}
+                      </RepeatableSection>
+                    </Col>
+                    {renderInlineListField({
+                      name: "servicesOffered",
+                      label: "Areas of Expertise",
+                      colClass: "col-md-6 mb-3",
+                      addLabel: "Add Expertise",
+                      getPlaceholder: (index) => `Enter Service ${index + 1}`,
+                      showInvalid: true,
+                    })}
+                    <Col md="12 mb-3">
+                      <RepeatableSection
+                        title="Awards & Achievements"
+                        count={(formState.awardsAndAchievements || []).length}
+                        addLabel="Add Award"
+                        onAdd={addAwardField}
+                      >
+                        {(formState.awardsAndAchievements || []).map(
+                          (field, index) => {
+                            const rowKey =
+                              awardKeys[index] || `award-fallback-${index}`;
+                            const awardItem = normalizeAwardItem(field);
+
+                            return (
+                              <RepeatableItemCard
+                                key={rowKey}
+                                itemLabel="Award"
+                                index={index}
+                                canRemove={
+                                  (formState.awardsAndAchievements || [])
+                                    .length > 1
+                                }
+                                onRemove={() => removeAwardField(index)}
+                                removeTitle="Remove Award"
+                              >
+                                <Row className="g-3 align-items-start">
+                                  <Col md="3" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`awardTitle${index}`}
+                                    >
+                                      Title
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`awardTitle${index}`}
+                                      name={`awardTitle${index}`}
+                                      placeholder="Enter award title"
+                                      value={awardItem.title || ""}
+                                      onChange={(e) =>
+                                        handleAwardChange(
+                                          index,
+                                          "title",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`awardDescription${index}`}
+                                    >
+                                      Description
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`awardDescription${index}`}
+                                      name={`awardDescription${index}`}
+                                      placeholder="Enter description"
+                                      value={awardItem.description || ""}
+                                      onChange={(e) =>
+                                        handleAwardChange(
+                                          index,
+                                          "description",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="3" sm="8">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`awardOrganization${index}`}
+                                    >
+                                      Organization
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`awardOrganization${index}`}
+                                      name={`awardOrganization${index}`}
+                                      placeholder="Enter organization"
+                                      value={awardItem.organization || ""}
+                                      onChange={(e) =>
+                                        handleAwardChange(
+                                          index,
+                                          "organization",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="2" sm="4">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`awardYear${index}`}
+                                    >
+                                      Year
+                                    </Label>
+                                    <Input
+                                      className="form-control digits"
+                                      type="select"
+                                      id={`awardYear${index}`}
+                                      name={`awardYear${index}`}
+                                      value={awardItem.year || ""}
+                                      onChange={(e) =>
+                                        handleAwardChange(
+                                          index,
+                                          "year",
+                                          e.target.value
+                                        )
+                                      }
+                                    >
+                                      <option value="">Select Year</option>
+                                      {YEAR_OPTIONS.map((year) => (
+                                        <option key={year} value={year}>
+                                          {year}
+                                        </option>
+                                      ))}
+                                    </Input>
+                                  </Col>
+                                </Row>
+                              </RepeatableItemCard>
+                            );
+                          }
+                        )}
+                      </RepeatableSection>
                     </Col>
                     <Col md="12 mb-3">
-                      <Label className="form-label">
-                        Professional Memberships
-                      </Label>
-                      {formState.professionalMemberships.map((field, index) => {
-                        const rowKey =
-                          membershipKeys[index] ||
-                          `membership-fallback-${index}`;
-                        const membershipItem = normalizeMembershipItem(field);
+                      <RepeatableSection
+                        title="Professional Memberships"
+                        count={(formState.professionalMemberships || []).length}
+                        addLabel="Add Membership"
+                        onAdd={addMembershipField}
+                      >
+                        {(formState.professionalMemberships || []).map(
+                          (field, index) => {
+                            const rowKey =
+                              membershipKeys[index] ||
+                              `membership-fallback-${index}`;
+                            const membershipItem =
+                              normalizeMembershipItem(field);
 
-                        return (
-                          <div
-                            key={rowKey}
-                            className="border rounded-3 p-3 mb-2 bg-light"
-                          >
-                            <Row className="g-2 align-items-start">
-                              <Col md="4" sm="12">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`membershipAbbreviation${index}`}
-                                >
-                                  Abbreviation
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`membershipAbbreviation${index}`}
-                                  name={`membershipAbbreviation${index}`}
-                                  placeholder="e.g., IAA, IAS"
-                                  value={membershipItem.abbreviation || ""}
-                                  onChange={(e) =>
-                                    handleMembershipChange(
-                                      index,
-                                      "abbreviation",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col md="7" sm="10">
-                                <Label
-                                  className="form-label small mb-1 text-black"
-                                  for={`membershipOrganizationName${index}`}
-                                >
-                                  Organization Name
-                                </Label>
-                                <Input
-                                  className="form-control"
-                                  type="text"
-                                  id={`membershipOrganizationName${index}`}
-                                  name={`membershipOrganizationName${index}`}
-                                  placeholder="Enter organization name"
-                                  value={
-                                    membershipItem.organizationName || ""
-                                  }
-                                  onChange={(e) =>
-                                    handleMembershipChange(
-                                      index,
-                                      "organizationName",
-                                      e.target.value
-                                    )
-                                  }
-                                />
-                              </Col>
-                              <Col
-                                md="1"
-                                sm="2"
-                                className="d-flex flex-column align-items-md-center"
+                            return (
+                              <RepeatableItemCard
+                                key={rowKey}
+                                itemLabel="Membership"
+                                index={index}
+                                canRemove={
+                                  (formState.professionalMemberships || [])
+                                    .length > 1
+                                }
+                                onRemove={() => removeMembershipField(index)}
+                                removeTitle="Remove Membership"
                               >
-                                <Label className="form-label small mb-1 d-none d-md-block">
-                                  &nbsp;
-                                </Label>
-                                <div
-                                  className="d-flex align-items-center justify-content-md-center"
-                                  style={{ height: "38px" }}
-                                >
-                                  <span
-                                    style={{
-                                      cursor: "pointer",
-                                      color: index === 0 ? "green" : "red",
-                                    }}
-                                    title={
-                                      index === 0
-                                        ? "Add Membership"
-                                        : "Remove Membership"
-                                    }
-                                    onClick={
-                                      index === 0
-                                        ? addMembershipField
-                                        : () => removeMembershipField(index)
-                                    }
-                                  >
-                                    {index === 0 ? (
-                                      <PlusSquare />
-                                    ) : (
-                                      <MinusSquare />
+                                <Row className="g-3 align-items-start">
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`membershipAbbreviation${index}`}
+                                    >
+                                      Abbreviation
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`membershipAbbreviation${index}`}
+                                      name={`membershipAbbreviation${index}`}
+                                      placeholder="e.g., IAA, IAS"
+                                      value={membershipItem.abbreviation || ""}
+                                      onChange={(e) =>
+                                        handleMembershipChange(
+                                          index,
+                                          "abbreviation",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="8" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`membershipOrganizationName${index}`}
+                                    >
+                                      Organization Name
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`membershipOrganizationName${index}`}
+                                      name={`membershipOrganizationName${index}`}
+                                      placeholder="Enter organization name"
+                                      value={
+                                        membershipItem.organizationName || ""
+                                      }
+                                      onChange={(e) =>
+                                        handleMembershipChange(
+                                          index,
+                                          "organizationName",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                </Row>
+                              </RepeatableItemCard>
+                            );
+                          }
+                        )}
+                      </RepeatableSection>
+                    </Col>
+                    <Col md="12 mb-3">
+                      <RepeatableSection
+                        title="Research & Publications"
+                        count={(formState.researchAndPublications || []).length}
+                        addLabel="Add Publication"
+                        onAdd={addResearchField}
+                      >
+                        {(formState.researchAndPublications || []).map(
+                          (field, index) => {
+                            const rowKey =
+                              researchKeys[index] ||
+                              `research-fallback-${index}`;
+                            const researchItem = normalizeResearchItem(field);
+
+                            return (
+                              <RepeatableItemCard
+                                key={rowKey}
+                                itemLabel="Publication"
+                                index={index}
+                                canRemove={
+                                  (formState.researchAndPublications || [])
+                                    .length > 1
+                                }
+                                onRemove={() => removeResearchField(index)}
+                                removeTitle="Remove Research & Publication"
+                              >
+                                <Row className="g-3 align-items-start">
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`researchJournal${index}`}
+                                    >
+                                      Journal
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`researchJournal${index}`}
+                                      name={`researchJournal${index}`}
+                                      placeholder="Enter journal name"
+                                      value={researchItem.journal || ""}
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "journal",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`researchPublished${index}`}
+                                    >
+                                      Published
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`researchPublished${index}`}
+                                      name={`researchPublished${index}`}
+                                      placeholder="e.g., 2024 or Jan 2024"
+                                      value={researchItem.published || ""}
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "published",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`researchPublicationLink${index}`}
+                                    >
+                                      Publication Link
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`researchPublicationLink${index}`}
+                                      name={`researchPublicationLink${index}`}
+                                      placeholder="Enter publication link"
+                                      value={researchItem.publicationLink || ""}
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "publicationLink",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="5" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`researchDescription${index}`}
+                                    >
+                                      Description
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`researchDescription${index}`}
+                                      name={`researchDescription${index}`}
+                                      placeholder="Enter description"
+                                      value={researchItem.description || ""}
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "description",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`researchImage${index}`}
+                                    >
+                                      Image
+                                    </Label>
+                                    <Input
+                                      key={`researchImage-${rowKey}-${researchFileResetKeys[rowKey] || 0}`}
+                                      className="form-control"
+                                      type="file"
+                                      id={`researchImage${index}`}
+                                      name={`researchImage${index}`}
+                                      accept="image/*"
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "image",
+                                          e.target.files?.[0] || null
+                                        )
+                                      }
+                                    />
+                                    {renderFileStatus(researchItem.image, () =>
+                                      clearResearchFile(index, rowKey)
                                     )}
-                                  </span>
-                                </div>
-                              </Col>
-                            </Row>
-                          </div>
-                        );
-                      })}
+                                  </Col>
+                                  <Col
+                                    md="3"
+                                    sm="12"
+                                    className="d-flex flex-column"
+                                  >
+                                    <Label className="doctor-repeatable-label d-none d-md-block">
+                                      &nbsp;
+                                    </Label>
+                                    <div className="doctor-repeatable-checkbox-wrap">
+                                      <input
+                                        type="checkbox"
+                                        className="doctor-repeatable-checkbox"
+                                        id={`researchShowOnUI${index}`}
+                                        name={`researchShowOnUI${index}`}
+                                        checked={Boolean(researchItem.showOnUI)}
+                                        onChange={(e) =>
+                                          handleResearchChange(
+                                            index,
+                                            "showOnUI",
+                                            e.target.checked
+                                          )
+                                        }
+                                      />
+                                      <Label
+                                        className="doctor-repeatable-checkbox-label"
+                                        for={`researchShowOnUI${index}`}
+                                      >
+                                        Show on UI
+                                      </Label>
+                                    </div>
+                                  </Col>
+                                </Row>
+                              </RepeatableItemCard>
+                            );
+                          }
+                        )}
+                      </RepeatableSection>
                     </Col>
-                    <Col md="8 mb-3">
-                      <Label className="form-label" for="opTimings">
-                        OP Timings
-                      </Label>
-                      {formState.opTimings.map((field, index) => (
-                        <Fragment key={index}>
-                          <div className="d-flex align-items-center mb-2">
-                            <Input
-                              // className={`form-control${
-                              //   formErrors.opTimings[index] ? " is-invalid" : ""
-                              // }`}
-                              className="form-control"
-                              type="text"
-                              placeholder={
-                                "Enter OP Timing " +
-                                Number(index + 1) +
-                                " (e.g., 9 AM - 5 PM)"
-                              }
-                              value={formState.opTimings[index]}
-                              name={`opTimings${index}`}
-                              onChange={(e) =>
-                                handleArrayChange(
-                                  "opTimings",
-                                  index,
-                                  e.target.value
-                                )
-                              }
-                              invalid={!!formErrors.opTimings[index]}
-                            />
-                            &nbsp;&nbsp;
-                            <span
-                              style={{
-                                cursor: "pointer",
-                                color: index === 0 ? "green" : "red",
-                              }}
-                              onClick={
-                                index === 0
-                                  ? () => {
-                                    addArrayField("opTimings");
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      opTimings: [
-                                        ...(prev.opTimings || []),
-                                        "",
-                                      ],
-                                    }));
-                                  }
-                                  : () => {
-                                    removeArrayField("opTimings", index);
-                                    setFormErrors((prev) => ({
-                                      ...prev,
-                                      opTimings: (
-                                        prev.opTimings || []
-                                      ).filter((_, i) => i !== index),
-                                    }));
-                                  }
-                              }
+
+                    <Col md="12 mb-3">
+                      <RepeatableSection
+                        title="FAQs"
+                        count={(formState.faqs || []).length}
+                        addLabel="Add FAQ"
+                        onAdd={addFaqField}
+                      >
+                        {(formState.faqs || []).map((field, index) => {
+                          const rowKey =
+                            faqKeys[index] || `faq-fallback-${index}`;
+                          const faqItem = normalizeFaqItem(field);
+                          const faqError = formErrors.faqs?.[index] || "";
+                          const isQuestionInvalid =
+                            Boolean(faqError) &&
+                            faqItem.question.trim() === "";
+                          const isAnswerInvalid =
+                            Boolean(faqError) &&
+                            stripHtml(faqItem.answer) === "";
+                          const isDisplayOrderInvalid =
+                            Boolean(faqError) &&
+                            faqItem.question.trim() !== "" &&
+                            stripHtml(faqItem.answer) !== "";
+
+                          return (
+                            <RepeatableItemCard
+                              key={rowKey}
+                              itemLabel="FAQ"
+                              index={index}
+                              canRemove={(formState.faqs || []).length > 1}
+                              onRemove={() => removeFaqField(index)}
+                              removeTitle="Remove FAQ"
                             >
-                              {index === 0 ? <PlusSquare /> : <MinusSquare />}
-                            </span>
-                          </div>
-                          {/* <ValidationAlert
-                            error={formErrors.opTimings[index]}
-                          /> */}
-                        </Fragment>
-                      ))}
+                              <Row className="g-3 align-items-start">
+                                <Col md="7" sm="12">
+                                  <Label
+                                    className="doctor-repeatable-label"
+                                    for={`faqQuestion${index}`}
+                                  >
+                                    Question
+                                  </Label>
+                                  <Input
+                                    className="form-control"
+                                    type="text"
+                                    id={`faqQuestion${index}`}
+                                    name={`faqQuestion${index}`}
+                                    placeholder="Enter FAQ question"
+                                    value={faqItem.question || ""}
+                                    invalid={isQuestionInvalid}
+                                    onChange={(e) =>
+                                      handleFaqChange(
+                                        index,
+                                        "question",
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </Col>
+                                <Col md="3" sm="6">
+                                  <Label
+                                    className="doctor-repeatable-label"
+                                    for={`faqDisplayOrder${index}`}
+                                  >
+                                    Display Order
+                                  </Label>
+                                  <Input
+                                    className="form-control"
+                                    type="number"
+                                    min="1"
+                                    id={`faqDisplayOrder${index}`}
+                                    name={`faqDisplayOrder${index}`}
+                                    placeholder="e.g., 1"
+                                    value={faqItem.displayOrder ?? ""}
+                                    invalid={isDisplayOrderInvalid}
+                                    onChange={(e) =>
+                                      handleFaqChange(
+                                        index,
+                                        "displayOrder",
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </Col>
+                                <Col
+                                  md="2"
+                                  sm="6"
+                                  className="d-flex flex-column"
+                                >
+                                  <Label className="doctor-repeatable-label d-none d-md-block">
+                                    &nbsp;
+                                  </Label>
+                                  <div className="doctor-repeatable-checkbox-wrap">
+                                    <input
+                                      type="checkbox"
+                                      className="doctor-repeatable-checkbox"
+                                      id={`faqIsActive${index}`}
+                                      name={`faqIsActive${index}`}
+                                      checked={Boolean(faqItem.isActive)}
+                                      onChange={(e) =>
+                                        handleFaqChange(
+                                          index,
+                                          "isActive",
+                                          e.target.checked
+                                        )
+                                      }
+                                    />
+                                    <Label
+                                      className="doctor-repeatable-checkbox-label"
+                                      for={`faqIsActive${index}`}
+                                    >
+                                      Is Active
+                                    </Label>
+                                  </div>
+                                </Col>
+                                <Col md="12" sm="12">
+                                  <Label
+                                    className="doctor-repeatable-label"
+                                    for={`faqAnswer${index}`}
+                                  >
+                                    Answer
+                                  </Label>
+                                  <div
+                                    className={`doctor-faq-editor ${
+                                      isAnswerInvalid ? "is-invalid" : ""
+                                    }`}
+                                  >
+                                    <HTMLTextEditor
+                                      name={`faqAnswer${index}`}
+                                      state={faqItem.answer || ""}
+                                      handleChange={(value) =>
+                                        handleFaqChange(index, "answer", value)
+                                      }
+                                      placeholder="Enter FAQ answer"
+                                    />
+                                  </div>
+                                </Col>
+                              </Row>
+                              {faqError && <ValidationAlert error={faqError} />}
+                            </RepeatableItemCard>
+                          );
+                        })}
+                      </RepeatableSection>
                     </Col>
+
+                    {renderInlineListField({
+                      name: "opTimings",
+                      label: "OP Timings",
+                      colClass: "col-md-8 mb-3",
+                      addLabel: "Add Timing",
+                      getPlaceholder: (index) =>
+                        `Enter OP Timing ${index + 1} (e.g., 9 AM - 5 PM)`,
+                      showInvalid: true,
+                    })}
                     <Col md="6 mb-3">
                       <Label className="form-label" for="profilePicture">
                         Profile Photo
