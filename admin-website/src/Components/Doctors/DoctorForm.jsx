@@ -1554,7 +1554,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         `Enter Qualification ${index + 1}`,
                       showInvalid: true,
                     })}
-                  
+
 
                   </Row>
                   <Row>
@@ -1699,9 +1699,9 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                             const expItem = normalizeExperienceItem(field);
                             const toYearOptions = expItem.fromYear
                               ? YEAR_OPTIONS.filter(
-                                  (year) =>
-                                    Number(year) >= Number(expItem.fromYear)
-                                )
+                                (year) =>
+                                  Number(year) >= Number(expItem.fromYear)
+                              )
                               : YEAR_OPTIONS;
 
                             return (
@@ -2143,6 +2143,29 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                   <Col md="4" sm="12">
                                     <Label
                                       className="doctor-repeatable-label"
+                                      for={`researchDescription${index}`}
+                                    >
+                                      Title
+                                    </Label>
+                                    <Input
+                                      className="form-control"
+                                      type="text"
+                                      id={`researchDescription${index}`}
+                                      name={`researchDescription${index}`}
+                                      placeholder="Enter description"
+                                      value={researchItem.description || ""}
+                                      onChange={(e) =>
+                                        handleResearchChange(
+                                          index,
+                                          "description",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
                                       for={`researchJournal${index}`}
                                     >
                                       Journal
@@ -2209,29 +2232,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       }
                                     />
                                   </Col>
-                                  <Col md="5" sm="12">
-                                    <Label
-                                      className="doctor-repeatable-label"
-                                      for={`researchDescription${index}`}
-                                    >
-                                      Description
-                                    </Label>
-                                    <Input
-                                      className="form-control"
-                                      type="text"
-                                      id={`researchDescription${index}`}
-                                      name={`researchDescription${index}`}
-                                      placeholder="Enter description"
-                                      value={researchItem.description || ""}
-                                      onChange={(e) =>
-                                        handleResearchChange(
-                                          index,
-                                          "description",
-                                          e.target.value
-                                        )
-                                      }
-                                    />
-                                  </Col>
+
                                   <Col md="4" sm="12">
                                     <Label
                                       className="doctor-repeatable-label"
@@ -2418,9 +2419,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                     Answer
                                   </Label>
                                   <div
-                                    className={`doctor-faq-editor ${
-                                      isAnswerInvalid ? "is-invalid" : ""
-                                    }`}
+                                    className={`doctor-faq-editor ${isAnswerInvalid ? "is-invalid" : ""
+                                      }`}
                                   >
                                     <HTMLTextEditor
                                       name={`faqAnswer${index}`}
