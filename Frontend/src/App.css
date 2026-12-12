@@ -4020,7 +4020,7 @@ footer {
     linear-gradient(180deg, #16375d 0%, #13192a 100%);
   color: #ffffff;
   border-radius: 16px;
-  padding: 56px 22px 22px;
+  padding: 24px 22px;
   min-height: 185px;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -4038,7 +4038,7 @@ footer {
   line-height: 1.3;
   letter-spacing: -0.01em;
   margin-top: 0;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .expertise-card p {
