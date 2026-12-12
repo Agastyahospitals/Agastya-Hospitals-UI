@@ -56,6 +56,7 @@ const doctorSchema = new mongoose.Schema({
   designation: { type: String},
   departmentID: { type: Number, required: true },        // links to Departments.departmentID
   speciality: [{ type: Number }],
+  treatmentIDs: { type: [Number], default: [] },
   yearsOfExperience: { type: String },
   languagesKnown: { type: [String] },
   expertise: { type: String }, 

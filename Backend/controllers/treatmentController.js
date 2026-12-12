@@ -10,12 +10,6 @@ const buildTreatmentFilter = query => {
 
     if (key === 'treatmentID') {
       filter[key] = Number(value);
-    } else if (key === 'specialityID') {
-      const specialityIDs = (Array.isArray(value) ? value : String(value).split(','))
-        .map(id => Number(id));
-      filter[key] = specialityIDs.length === 1
-        ? specialityIDs[0]
-        : { $in: specialityIDs };
     } else if (key === 'isActive' || key === 'showLinkOnUI') {
       filter[key] = value === 'true';
     } else {
@@ -59,8 +53,14 @@ const prepareTreatment = async treatment => {
 
 exports.getTreatments = async (req, res) => {
   try {
+    if (Object.prototype.hasOwnProperty.call(req.query, 'specialityID')) {
+      return res.status(400).json({ error: 'specialityID is no longer supported for treatments' });
+    }
+
     const filter = buildTreatmentFilter(req.query);
-    const treatments = await Treatment.find(filter).sort({ treatmentName: 1 });
+    const treatments = await Treatment.find(filter)
+      .select('-specialityID')
+      .sort({ treatmentName: 1 });
     if (!treatments.length) {
       return res.status(404).json({ message: 'No treatments found.' });
     }
@@ -89,6 +89,11 @@ exports.getTreatmentList = async (req, res) => {
 exports.addTreatments = async (req, res) => {
   try {
     const payload = req.body;
+    const items = Array.isArray(payload) ? payload : [payload];
+    if (items.some(item => item && Object.prototype.hasOwnProperty.call(item, 'specialityID'))) {
+      return res.status(400).json({ error: 'specialityID is no longer supported for treatments' });
+    }
+
     if (Array.isArray(payload)) {
       const treatments = [];
       for (const item of payload) {
@@ -110,6 +115,11 @@ exports.addTreatments = async (req, res) => {
 exports.updateTreatments = async (req, res) => {
   const filter = buildTreatmentFilter(req.query);
   const updateData = req.body || {};
+  if (Object.prototype.hasOwnProperty.call(req.query, 'specialityID') ||
+      Object.prototype.hasOwnProperty.call(updateData, 'specialityID')) {
+    return res.status(400).json({ error: 'specialityID is no longer supported for treatments' });
+  }
+
   if (!Object.keys(filter).length) {
     return res.status(400).json({ error: 'No filter provided' });
   }
@@ -125,7 +135,7 @@ exports.updateTreatments = async (req, res) => {
     if (result.matchedCount === 0) {
       return res.status(404).json({ message: 'No matching treatments found to update' });
     }
-    const updated = await Treatment.find(filter);
+    const updated = await Treatment.find(filter).select('-specialityID');
     return res.json({
       message: 'Treatment(s) updated',
       updatedCount: result.modifiedCount,
@@ -140,6 +150,12 @@ exports.deleteTreatments = async (req, res) => {
   try {
     let filter = {};
     let singleDelete = false;
+
+    if (Object.prototype.hasOwnProperty.call(req.query, 'specialityID') ||
+        (req.body && req.body.filter &&
+          Object.prototype.hasOwnProperty.call(req.body.filter, 'specialityID'))) {
+      return res.status(400).json({ error: 'specialityID is no longer supported for treatments' });
+    }
 
     if (req.params.ids) {
       const ids = req.params.ids.split(',').map(id => Number(id.trim()));
@@ -170,7 +186,7 @@ exports.deleteTreatments = async (req, res) => {
       });
     }
 
-    const toDelete = await Treatment.find(filter);
+    const toDelete = await Treatment.find(filter).select('-specialityID');
     if (!toDelete.length) {
       return res.status(404).json({ message: 'No treatments found matching the criteria' });
     }
