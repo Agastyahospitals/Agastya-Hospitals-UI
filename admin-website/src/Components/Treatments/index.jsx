@@ -1,21 +1,18 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Breadcrumbs } from "../../AbstractElements";
-import { Button, Col, Container, Modal, Row } from "reactstrap";
+import { Col, Container, Row } from "reactstrap";
 import TableComponent from "../Common/Component/TableComponent";
 import TableSkeleton from "../Common/Component/TableSkeleton";
 import TreatmentForm from "./TreatmentForm";
 import { deleteTreatment, fetchDataGet } from "../../api/Services";
-import { SPECIALITIES_API, TREATMENTS_API } from "../../api";
+import { TREATMENTS_API } from "../../api";
 import { toasterConfig } from "../../utils";
 import Swal from "sweetalert2";
 import {
   FaEye,
   FaEyeSlash,
-  FaInfoCircle,
   FaNotesMedical,
   FaPencilAlt,
-  FaStethoscope,
-  FaTimes,
   FaTrashAlt,
 } from "react-icons/fa";
 import "./Treatments.css";
@@ -44,16 +41,6 @@ const TreatmentThumbnail = ({ src, alt }) => {
       onError={() => setImgFailed(true)}
     />
   );
-};
-
-const SpecialtyIcon = ({ src, alt }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (!src || imgFailed) {
-    return <FaStethoscope />;
-  }
-
-  return <img src={src} alt={alt} onError={() => setImgFailed(true)} />;
 };
 
 const BooleanStatusBadge = ({ value, variant }) => {
@@ -90,76 +77,38 @@ const BooleanStatusBadge = ({ value, variant }) => {
 
 const Treatments = () => {
   const [treatments, setTreatments] = useState([]);
-  const [specialities, setSpecialities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchText, setSearchText] = useState("");
   const [showTreatmentForm, setShowTreatmentForm] = useState(false);
   const [editingTreatment, setEditingTreatment] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [selectedTreatment, setSelectedTreatment] = useState(null);
-  const [isSpecialtiesModalOpen, setIsSpecialtiesModalOpen] = useState(false);
 
-  const loadTreatmentsAndSpecialities = useCallback(async () => {
+  const loadTreatments = useCallback(async () => {
     setLoading(true);
-    const [treatmentsRes, specialitiesRes] = await Promise.allSettled([
-      fetchDataGet(TREATMENTS_API),
-      fetchDataGet(SPECIALITIES_API),
-    ]);
-
-    if (treatmentsRes.status === "fulfilled") {
-      const payload = treatmentsRes.value;
+    try {
+      const payload = await fetchDataGet(TREATMENTS_API);
       const list = Array.isArray(payload)
         ? payload
         : Array.isArray(payload?.data)
         ? payload.data
         : [];
       setTreatments(list);
-    } else {
-      const status = treatmentsRes.reason?.response?.status;
+    } catch (error) {
+      const status = error.response?.status;
       if (status === 404) {
         setTreatments([]);
       } else {
-        console.error("Error fetching treatments:", treatmentsRes.reason);
+        console.error("Error fetching treatments:", error);
         toasterConfig("danger", "Failed to load treatments");
       }
+    } finally {
+      setLoading(false);
     }
-
-    if (specialitiesRes.status === "fulfilled") {
-      const payload = specialitiesRes.value;
-      const list = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.data)
-        ? payload.data
-        : [];
-      setSpecialities(list);
-    } else if (specialitiesRes.reason?.response?.status !== 404) {
-      console.error("Error fetching specialities:", specialitiesRes.reason);
-    }
-
-    setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadTreatmentsAndSpecialities();
-  }, [loadTreatmentsAndSpecialities]);
-
-  const specialityMap = useMemo(() => {
-    const map = new Map();
-    specialities.forEach((spec) => {
-      if (spec?.specialityID !== undefined && spec?.specialityID !== null) {
-        map.set(Number(spec.specialityID), spec);
-      }
-    });
-    return map;
-  }, [specialities]);
-
-  const getLinkedSpecialities = (specialityIDs) => {
-    if (!Array.isArray(specialityIDs)) return [];
-    if (specialityMap.size === 0) return [];
-    return specialityIDs
-      .map((id) => specialityMap.get(Number(id)))
-      .filter(Boolean);
-  };
+    loadTreatments();
+  }, [loadTreatments]);
 
   const filteredTreatments = useMemo(() => {
     const query = searchText.trim().toLowerCase();
@@ -168,30 +117,17 @@ const Treatments = () => {
     return treatments.filter((item) => {
       const nameMatch = item.treatmentName?.toLowerCase().includes(query);
       const descMatch = stripHtml(item.description).toLowerCase().includes(query);
-      const specNames = getLinkedSpecialities(item.specialityID)
-        .map((s) => s.specialityName?.toLowerCase() || "")
-        .join(" ");
       const statusText = item.isActive ? "active" : "inactive";
       const uiVisibilityText = item.showLinkOnUI ? "visible" : "hidden";
 
       return (
         nameMatch ||
         descMatch ||
-        specNames.includes(query) ||
         statusText === query ||
         uiVisibilityText === query
       );
     });
-  }, [treatments, searchText, specialityMap]);
-
-  const handleOpenSpecialtiesModal = (treatment) => {
-    setSelectedTreatment(treatment);
-    setIsSpecialtiesModalOpen(true);
-  };
-
-  const handleCloseSpecialtiesModal = () => {
-    setIsSpecialtiesModalOpen(false);
-  };
+  }, [treatments, searchText]);
 
   const handleEditTreatment = (treatment) => {
     setEditingTreatment(treatment);
@@ -221,7 +157,7 @@ const Treatments = () => {
       if (result.isConfirmed) {
         await deleteTreatment(treatment.treatmentID);
         toasterConfig("success", "Treatment deleted successfully!");
-        loadTreatmentsAndSpecialities();
+        loadTreatments();
       }
     } catch (error) {
       console.error("Error deleting treatment:", error);
@@ -240,11 +176,6 @@ const Treatments = () => {
     }, 0);
     return maxId + 1;
   }, [treatments]);
-
-  const selectedSpecialities = useMemo(() => {
-    if (!selectedTreatment) return [];
-    return getLinkedSpecialities(selectedTreatment.specialityID);
-  }, [selectedTreatment, specialityMap]);
 
   return (
     <Fragment>
@@ -272,7 +203,7 @@ const Treatments = () => {
       {!showTreatmentForm ? (
         <Container fluid={true}>
         {loading ? (
-          <TableSkeleton rows={8} columns={7} />
+          <TableSkeleton rows={8} columns={6} />
         ) : (
           <Row className="widget-grid">
             <Col lg="12" md="12" sm="12" xs="12">
@@ -284,7 +215,6 @@ const Treatments = () => {
                   "Image",
                   "Treatment Name",
                   "Description",
-                  "Specialties",
                   "Active",
                   "Show Link On UI",
                   "Action",
@@ -293,22 +223,12 @@ const Treatments = () => {
                   <tbody>
                     {filteredTreatments.length === 0 ? (
                       <tr>
-                        <td colSpan="7" className="text-center py-4 text-muted">
+                        <td colSpan="6" className="text-center py-4 text-muted">
                           No Treatments found
                         </td>
                       </tr>
                     ) : (
                       filteredTreatments.map((item, index) => {
-                        const linkedSpecs = getLinkedSpecialities(
-                          item.specialityID
-                        );
-                        const specCount =
-                          specialityMap.size > 0
-                            ? linkedSpecs.length
-                            : Array.isArray(item.specialityID)
-                            ? item.specialityID.length
-                            : 0;
-
                         return (
                           <tr
                             key={
@@ -336,21 +256,6 @@ const Treatments = () => {
                               >
                                 {stripHtml(item.description) || "N/A"}
                               </div>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className="treatment-info-btn"
-                                onClick={() => handleOpenSpecialtiesModal(item)}
-                                title="View linked specialties"
-                                aria-label={`View specialties for ${item.treatmentName}`}
-                              >
-                                <FaInfoCircle size={14} />
-                                <span>Specialties</span>
-                                <span className="treatment-info-btn__count">
-                                  {specCount}
-                                </span>
-                              </button>
                             </td>
                             <td>
                               <BooleanStatusBadge
@@ -397,103 +302,14 @@ const Treatments = () => {
         <TreatmentForm
           initialData={editingTreatment}
           isEditMode={isEditMode}
-          specialities={specialities}
           nextTreatmentID={nextTreatmentID}
           onClose={handleCloseForm}
           onSuccess={() => {
             handleCloseForm();
-            loadTreatmentsAndSpecialities();
+            loadTreatments();
           }}
         />
       )}
-
-      <Modal
-        isOpen={isSpecialtiesModalOpen}
-        toggle={handleCloseSpecialtiesModal}
-        onClosed={() => setSelectedTreatment(null)}
-        centered
-        fade={true}
-        size="md"
-        modalClassName="treatment-specialties-modal"
-        backdropClassName="treatment-modal-backdrop"
-        contentClassName="treatment-modal-content"
-      >
-        <div className="treatment-modal-header">
-          <div className="treatment-modal-header__left">
-            <div className="treatment-modal-header__icon">
-              <FaStethoscope />
-            </div>
-            <div>
-              <h5 className="treatment-modal-header__title">
-                {selectedTreatment?.treatmentName || "Treatment Specialties"}
-              </h5>
-              <div className="treatment-modal-header__subtitle">
-                <span>Linked Specialties</span>
-                <span>•</span>
-                <span>
-                  {selectedSpecialities.length}{" "}
-                  {selectedSpecialities.length === 1 ? "Specialty" : "Specialties"}
-                </span>
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="treatment-modal-close"
-            onClick={handleCloseSpecialtiesModal}
-            aria-label="Close modal"
-          >
-            <FaTimes size={14} />
-          </button>
-        </div>
-
-        <div className="treatment-modal-body">
-          {selectedSpecialities.length === 0 ? (
-            <div className="treatment-spec-empty">
-              <FaInfoCircle size={28} className="mb-2 text-muted" />
-              <p className="mb-0">No specialties are linked to this treatment.</p>
-            </div>
-          ) : (
-            <div className="treatment-spec-grid">
-              {selectedSpecialities.map((spec, idx) => {
-                const iconUrl = Array.isArray(spec.icon)
-                  ? spec.icon[0]
-                  : spec.icon;
-
-                return (
-                  <div
-                    key={spec.specialityID ?? idx}
-                    className="treatment-spec-card"
-                    style={{ animationDelay: `${idx * 45}ms` }}
-                  >
-                    <div className="treatment-spec-card__icon">
-                      <SpecialtyIcon
-                        src={iconUrl}
-                        alt={spec.specialityName || "Speciality"}
-                      />
-                    </div>
-                    <div className="treatment-spec-card__content">
-                      <div className="treatment-spec-card__name">
-                        {spec.specialityName}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="treatment-modal-footer justify-content-end">
-          <Button
-            color="primary"
-            size="sm"
-            onClick={handleCloseSpecialtiesModal}
-          >
-            Close
-          </Button>
-        </div>
-      </Modal>
     </Fragment>
   );
 };

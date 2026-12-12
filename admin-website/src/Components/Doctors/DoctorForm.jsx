@@ -15,6 +15,7 @@ import {
 import { Breadcrumbs, Btn } from "../../AbstractElements";
 import HTMLTextEditor from "../Common/Component/HTMLTextEditor";
 import { MinusSquare, PlusSquare } from "react-feather";
+import Select from "react-select";
 import ValidationAlert from "../Common/Component/ValidationAlert";
 import "./DoctorForm.css";
 import { countryCodes } from "../../api/countryCode";
@@ -23,6 +24,7 @@ import {
   updateDoctor,
   fetchDepartments,
   fetchSpecialities,
+  fetchTreatmentList,
 } from "../../api/Services";
 import { toasterConfig } from "../../utils";
 
@@ -353,6 +355,7 @@ const initialFormState = {
   designation: "",
   about: "",
   speciality: "",
+  treatmentIDs: [],
   languagesKnown: [""],
   expertise: "",
   servicesOffered: [""],
@@ -405,6 +408,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [departments, setDepartments] = useState([]);
   const [specialities, setSpecialities] = useState([]);
+  const [treatments, setTreatments] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [dataError, setDataError] = useState(null);
   const nextEducationKeyRef = useRef(1);
@@ -422,21 +426,33 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const nextFaqKeyRef = useRef(1);
   const [faqKeys, setFaqKeys] = useState(["faq-0"]);
 
-  // Fetch departments and specialities data
+  const treatmentOptions = treatments
+    .filter(
+      (treatment) =>
+        treatment?.treatmentID !== undefined && treatment?.treatmentID !== null
+    )
+    .map((treatment) => ({
+      value: Number(treatment.treatmentID),
+      label: treatment.treatmentName,
+    }));
+
+  // Fetch departments, specialities, and treatments data
   const fetchData = async () => {
     try {
       setIsLoadingData(true);
       setDataError(null);
-      const [departmentsData, specialitiesData] = await Promise.all([
+      const [departmentsData, specialitiesData, treatmentsData] = await Promise.all([
         fetchDepartments(),
         fetchSpecialities(),
+        fetchTreatmentList(),
       ]);
       setDepartments(departmentsData);
       setSpecialities(specialitiesData);
+      setTreatments(treatmentsData);
     } catch (error) {
       console.error("Error fetching data:", error);
       setDataError(
-        "Failed to load departments and specialities. Please refresh the page."
+        "Failed to load departments, specialities, or treatments. Please refresh the page."
       );
     } finally {
       setIsLoadingData(false);
@@ -493,6 +509,11 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         ...initialFormState,
         ...initialData,
         speciality: mappedSpeciality,
+        treatmentIDs: Array.isArray(initialData.treatmentIDs)
+          ? initialData.treatmentIDs
+              .map(Number)
+              .filter((id) => Number.isInteger(id) && id > 0)
+          : [],
         // Handle array fields properly
         education: normalizedEducation,
         experienceDescription: normalizedExperience,
@@ -591,6 +612,13 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     }
 
     setFormErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
+  };
+
+  const handleTreatmentsChange = (selectedOptions) => {
+    const treatmentIDs = Array.isArray(selectedOptions)
+      ? selectedOptions.map((option) => Number(option.value))
+      : [];
+    setFormState((prev) => ({ ...prev, treatmentIDs }));
   };
 
   const handleQuillChange = (field, value) => {
@@ -991,6 +1019,9 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         const submitData = { ...formState };
 
         submitData.fullName = formattedName;
+        submitData.treatmentIDs = Array.isArray(submitData.treatmentIDs)
+          ? submitData.treatmentIDs.map(Number)
+          : [];
 
         // Format speciality data according to expected API format
         if (submitData.speciality) {
@@ -1476,6 +1507,28 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         ))}
                       </Input>
                       {/* <ValidationAlert error={formErrors.speciality} /> */}
+                    </Col>
+                    <Col md="4 mb-3">
+                      <Label className="form-label" for="treatmentIDs">
+                        Treatments
+                      </Label>
+                      <Select
+                        inputId="treatmentIDs"
+                        isMulti
+                        options={treatmentOptions}
+                        value={treatmentOptions.filter((option) =>
+                          formState.treatmentIDs.includes(option.value)
+                        )}
+                        onChange={handleTreatmentsChange}
+                        placeholder={
+                          isLoadingData
+                            ? "Loading treatments..."
+                            : "Select treatments"
+                        }
+                        isDisabled={isLoadingData}
+                        closeMenuOnSelect={false}
+                        noOptionsMessage={() => "No treatments available"}
+                      />
                     </Col>
                     <Col md="4 mb-3">
                       <Label className="form-label" for="yearsOfExperience">

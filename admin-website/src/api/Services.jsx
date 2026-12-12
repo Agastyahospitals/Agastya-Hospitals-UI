@@ -400,6 +400,16 @@ export const fetchSpecialities = async () => {
   }
 };
 
+export const fetchTreatmentList = async () => {
+  try {
+    const response = await axios.get(`${TREATMENTS_API}/treatmentList`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching treatment list:", error);
+    throw error;
+  }
+};
+
 export const appointmentsCount = async (date) => {
   const response = await axios.get(APPOINTMENTS_API);
   return {
