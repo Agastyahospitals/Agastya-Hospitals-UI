@@ -39,25 +39,6 @@
       }
     },
     {
-      "name": "Filter treatments by speciality IDs",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "http://localhost:3000/api/treatments?specialityID=31,32",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
-          "path": ["api", "treatments"],
-          "query": [
-            {
-              "key": "specialityID",
-              "value": "31,32"
-            }
-          ]
-        }
-      }
-    },
-    {
       "name": "Get treatment list",
       "request": {
         "method": "GET",
@@ -82,7 +63,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"treatmentID\": 1,\n  \"specialityID\": [\n    31,\n    32\n  ],\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true\n}"
+          "raw": "{\n  \"treatmentID\": 1,\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true\n}"
         },
         "url": {
           "raw": "http://localhost:3000/api/treatments",
@@ -105,7 +86,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "[\n  {\n    \"specialityID\": [\n      31,\n      32\n    ],\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true\n  }\n]"
+          "raw": "[\n  {\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true\n  }\n]"
         },
         "url": {
           "raw": "http://localhost:3000/api/treatments",
@@ -128,7 +109,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"specialityID\": [\n    31,\n    32\n  ]\n}"
+          "raw": "{\n  \"treatmentName\": \"Pain Management\"\n}"
         },
         "url": {
           "raw": "http://localhost:3000/api/treatments?treatmentID=1",

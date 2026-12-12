@@ -91,6 +91,35 @@
       }
     },
     {
+      "name": "Update doctor's treatments (multi-select)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"treatmentIDs\": [1, 2]\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/doctors?doctorID=3",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "doctors"],
+          "query": [
+            {
+              "key": "doctorID",
+              "value": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "Delete doctor",
       "request": {
         "method": "DELETE",

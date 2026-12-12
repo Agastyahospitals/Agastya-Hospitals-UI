@@ -29,6 +29,26 @@ const normalizeArray = (value) => {
   return [];
 };
 
+const normalizeTreatmentIDs = (value, errors) => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) && typeof value !== "string") {
+    errors.push("treatmentIDs must be an array or a JSON/CSV string");
+    return [];
+  }
+
+  const ids = normalizeArray(value);
+  const normalizedIDs = [];
+  for (const id of ids) {
+    const numericID = Number(id);
+    if (!Number.isInteger(numericID) || numericID <= 0) {
+      errors.push("treatmentIDs must contain positive integer IDs");
+      continue;
+    }
+    if (!normalizedIDs.includes(numericID)) normalizedIDs.push(numericID);
+  }
+  return normalizedIDs;
+};
+
 const normalizeStructuredArray = (value, fieldName, errors) => {
   if (Array.isArray(value)) {
     if (value.every(item => item && typeof item === "object" && !Array.isArray(item))) {
@@ -83,6 +103,12 @@ const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
     if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
       normalizedDoc[field] = normalizeArray(doc[field]);
     }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(doc, "treatmentIDs")) {
+    normalizedDoc.treatmentIDs = normalizeTreatmentIDs(doc.treatmentIDs, errors);
+  } else if (!isUpdate) {
+    normalizedDoc.treatmentIDs = [];
   }
 
   const structuredArrayFields = [
