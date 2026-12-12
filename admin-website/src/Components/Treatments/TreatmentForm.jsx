@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Button,
   Card,
@@ -11,12 +11,10 @@ import {
   Label,
   Row,
 } from "reactstrap";
-import Select from "react-select";
 import HTMLTextEditor from "../Common/Component/HTMLTextEditor";
 import ValidationAlert from "../Common/Component/ValidationAlert";
 import {
   createTreatment,
-  fetchSpecialities,
   updateTreatment,
 } from "../../api/Services";
 import { toasterConfig } from "../../utils";
@@ -36,7 +34,6 @@ const initialFormState = {
   slug: "",
   description: "",
   image: "",
-  specialityID: [],
   isActive: true,
   showLinkOnUI: true,
 };
@@ -44,7 +41,6 @@ const initialFormState = {
 const TreatmentForm = ({
   initialData = null,
   isEditMode = false,
-  specialities = [],
   nextTreatmentID = 1,
   onClose,
   onSuccess,
@@ -54,8 +50,6 @@ const TreatmentForm = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [availableSpecialities, setAvailableSpecialities] =
-    useState(specialities);
   const [fileInputKey, setFileInputKey] = useState(0);
 
   useEffect(() => {
@@ -65,9 +59,6 @@ const TreatmentForm = ({
         slug: initialData.slug || "",
         description: initialData.description || "",
         image: initialData.image || "",
-        specialityID: Array.isArray(initialData.specialityID)
-          ? initialData.specialityID.map((id) => Number(id))
-          : [],
         isActive:
           initialData.isActive !== undefined
             ? Boolean(initialData.isActive)
@@ -88,48 +79,6 @@ const TreatmentForm = ({
     }
   }, [isEditMode, initialData]);
 
-  useEffect(() => {
-    if (Array.isArray(specialities) && specialities.length > 0) {
-      setAvailableSpecialities(specialities);
-      return;
-    }
-
-    const loadDropdownSpecialities = async () => {
-      try {
-        const list = await fetchSpecialities();
-        if (Array.isArray(list)) {
-          setAvailableSpecialities(list);
-        }
-      } catch (error) {
-        console.error("Error fetching specialities dropdown:", error);
-      }
-    };
-
-    loadDropdownSpecialities();
-  }, [specialities]);
-
-  const specialityOptions = useMemo(
-    () =>
-      availableSpecialities
-        .filter(
-          (spec) =>
-            spec?.specialityID !== undefined && spec?.specialityID !== null
-        )
-        .map((spec) => ({
-          value: Number(spec.specialityID),
-          label: spec.specialityName,
-        })),
-    [availableSpecialities]
-  );
-
-  const selectedSpecialityOptions = useMemo(
-    () =>
-      specialityOptions.filter((option) =>
-        formState.specialityID.includes(option.value)
-      ),
-    [specialityOptions, formState.specialityID]
-  );
-
   const validateField = (name, value) => {
     switch (name) {
       case "treatmentName":
@@ -138,10 +87,6 @@ const TreatmentForm = ({
         return !value || !value.trim() ? "Slug is required" : "";
       case "description":
         return !stripHtml(value) ? "Description is required" : "";
-      case "specialityID":
-        return !Array.isArray(value) || value.length === 0
-          ? "Please select at least one specialty"
-          : "";
       default:
         return "";
     }
@@ -192,24 +137,6 @@ const TreatmentForm = ({
     }
   };
 
-  const handleSpecialitiesChange = (selectedOptions) => {
-    const selectedIds = Array.isArray(selectedOptions)
-      ? selectedOptions.map((opt) => Number(opt.value))
-      : [];
-
-    setFormState((prev) => ({
-      ...prev,
-      specialityID: selectedIds,
-    }));
-
-    if (isSubmitted) {
-      setFormErrors((prev) => ({
-        ...prev,
-        specialityID: validateField("specialityID", selectedIds),
-      }));
-    }
-  };
-
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -256,7 +183,6 @@ const TreatmentForm = ({
       treatmentName: validateField("treatmentName", formState.treatmentName),
       slug: validateField("slug", formState.slug),
       description: validateField("description", formState.description),
-      specialityID: validateField("specialityID", formState.specialityID),
     };
     setFormErrors(errors);
 
@@ -266,7 +192,6 @@ const TreatmentForm = ({
     setIsSubmitting(true);
     try {
       const basePayload = {
-        specialityID: formState.specialityID.map((id) => Number(id)),
         treatmentName: formState.treatmentName.trim(),
         slug: formState.slug.trim() || generateSlug(formState.treatmentName),
         description: formState.description,
@@ -306,42 +231,6 @@ const TreatmentForm = ({
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const selectStyles = {
-    control: (base, state) => ({
-      ...base,
-      minHeight: "38px",
-      borderColor: formErrors.specialityID
-        ? "#dc3545"
-        : state.isFocused
-        ? "#7366ff"
-        : "#ced4da",
-      boxShadow: state.isFocused
-        ? "0 0 0 0.2rem rgba(115, 102, 255, 0.2)"
-        : "none",
-      "&:hover": {
-        borderColor: formErrors.specialityID ? "#dc3545" : "#7366ff",
-      },
-    }),
-    multiValue: (base) => ({
-      ...base,
-      backgroundColor: "#eef2ff",
-      borderRadius: "6px",
-    }),
-    multiValueLabel: (base) => ({
-      ...base,
-      color: "#4f46e5",
-      fontWeight: 500,
-    }),
-    multiValueRemove: (base) => ({
-      ...base,
-      color: "#4f46e5",
-      ":hover": {
-        backgroundColor: "#7366ff",
-        color: "#ffffff",
-      },
-    }),
   };
 
   return (
@@ -386,24 +275,6 @@ const TreatmentForm = ({
                       invalid={!!formErrors.slug}
                     />
                     <ValidationAlert error={formErrors.slug} />
-                  </Col>
-
-                  <Col md="6" className="mb-3">
-                    <Label className="form-label" for="specialityID">
-                      Specialties <span className="text-danger">*</span>
-                    </Label>
-                    <Select
-                      inputId="specialityID"
-                      isMulti
-                      options={specialityOptions}
-                      value={selectedSpecialityOptions}
-                      onChange={handleSpecialitiesChange}
-                      placeholder="Select specialties..."
-                      styles={selectStyles}
-                      closeMenuOnSelect={false}
-                      noOptionsMessage={() => "No specialties available"}
-                    />
-                    <ValidationAlert error={formErrors.specialityID} />
                   </Col>
 
                   <Col md="6" className="mb-3">
