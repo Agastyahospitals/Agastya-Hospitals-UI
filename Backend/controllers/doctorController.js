@@ -2,6 +2,7 @@ const Doctor = require("../models/Doctors");
 const Department = require("../models/Departments");
 const Speciality = require("../models/Specialities");
 const getNextSequence = require("../utils/getNextSequence");
+const normalizeFaqs = require("../utils/normalizeFaqs");
 
 // ---------------- Helper Functions ----------------
 
@@ -95,6 +96,12 @@ const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
     if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
       normalizedDoc[field] = normalizeStructuredArray(doc[field], field, errors);
     }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(doc, "faqs")) {
+    const normalizedFaqs = normalizeFaqs(doc.faqs);
+    normalizedDoc.faqs = normalizedFaqs.faqs;
+    errors.push(...normalizedFaqs.errors);
   }
 
   // Validate email
@@ -201,6 +208,7 @@ const doctorWithDepartmentAndSpecialitiesLookup = (match = {}) => [
           [],
         ],
       },
+      faqs: { $ifNull: ["$faqs", []] },
     },
   },
   { $project: { departmentData: 0, specialityDetails: 0 } },

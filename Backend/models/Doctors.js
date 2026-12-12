@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const faqSubdocumentSchema = require('./FAQSubdocument');
 
 const educationSchema = new mongoose.Schema({
   educationType: { type: String },
@@ -66,6 +67,7 @@ const doctorSchema = new mongoose.Schema({
   awardsAndAchievements: { type: [achievementSchema], default: [] },
   professionalMemberships: { type: [professionalMembershipSchema], default: [] },
   researchAndPublications: { type: [publicationSchema], default: [] },
+  faqs: { type: [faqSubdocumentSchema], default: [] },
   opTimings: { type: [String] },
   gender: { type: String, enum: ['Male', 'Female', 'Others'] },
   profilePicture: { type: String, default: null },

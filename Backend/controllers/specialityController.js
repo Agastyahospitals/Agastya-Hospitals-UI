@@ -1,6 +1,7 @@
 const Speciality = require('../models/Specialities');
 const getNextSequence = require('../utils/getNextSequence');
 const Doctor = require('../models/Doctors');
+const normalizeFaqs = require('../utils/normalizeFaqs');
 
 // Utility: Build filter object from query params
 const buildSpecialityFilter = (query) => {
@@ -120,6 +121,13 @@ exports.addSpeciality = async (req, res) => {
 
     if (!isBulk) {
       payload.doctor = normalizeDoctorField(payload);
+      if (Object.prototype.hasOwnProperty.call(payload, 'faqs')) {
+        const normalizedFaqs = normalizeFaqs(payload.faqs);
+        if (normalizedFaqs.errors.length) {
+          return res.status(400).json({ error: 'Validation failed', details: normalizedFaqs.errors });
+        }
+        payload.faqs = normalizedFaqs.faqs;
+      }
 
       if (!validateDoctorField(payload)) {
         return res.status(400).json({ error: 'doctor (array) is required and cannot be empty' });
@@ -134,6 +142,13 @@ exports.addSpeciality = async (req, res) => {
       const insertedDocs = [];
       for (let sp of payload) {
         sp.doctor = normalizeDoctorField(sp);
+        if (Object.prototype.hasOwnProperty.call(sp, 'faqs')) {
+          const normalizedFaqs = normalizeFaqs(sp.faqs);
+          if (normalizedFaqs.errors.length) {
+            return res.status(400).json({ error: 'Validation failed', details: normalizedFaqs.errors });
+          }
+          sp.faqs = normalizedFaqs.faqs;
+        }
 
         if (!validateDoctorField(sp)) continue;
         if (!sp.specialityID) sp.specialityID = await getNextSequence('specialityID');
@@ -175,6 +190,14 @@ exports.updateSpeciality = async (req, res) => {
         updateData.doctor = updateData.doctor.split(',').map(id => Number(id.trim()));
       }
     }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(updateData, 'faqs')) {
+    const normalizedFaqs = normalizeFaqs(updateData.faqs);
+    if (normalizedFaqs.errors.length) {
+      return res.status(400).json({ error: 'Validation failed', details: normalizedFaqs.errors });
+    }
+    updateData.faqs = normalizedFaqs.faqs;
   }
 
   if (!Object.keys(filter).length) {
