@@ -1,6 +1,6 @@
 const api = `api`;
-const baseUrl = `https://agastya-hospitals-backend.onrender.com`;
-// const baseUrl = `http://localhost:3000`;
+//const baseUrl = `https://agastya-hospitals-backend.onrender.com`;
+ const baseUrl = `http://localhost:3000`;
 export const DOCTORS_API = `${baseUrl}/${api}/doctors`;
 export const SPECIALITIES_API = `${baseUrl}/${api}/specialities`;
 export const SPECIALITY_BY_ID_API = `${baseUrl}/${api}/specialities`;
@@ -19,3 +19,4 @@ export const BLOGS_API = `${baseUrl}/${api}/blogs`;
 export const HEALTH_PACKAGES_API = `${baseUrl}/${api}/health-packages`;
 export const TESTIMONIALS_API = `${baseUrl}/${api}/testimonials`;
 export const FAQS_API = `${baseUrl}/${api}/faqs`;
+export const TREATMENTS_API = `${baseUrl}/${api}/treatments`;

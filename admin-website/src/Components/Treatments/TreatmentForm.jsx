@@ -351,7 +351,7 @@ const TreatmentForm = ({
                           className="checkbox_animated"
                         />
                         <Label check for="isActive" className="fw-medium">
-                          Is Active
+                          Is Active (Show in Doctor Page)
                         </Label>
                       </FormGroup>
 
@@ -365,7 +365,7 @@ const TreatmentForm = ({
                           className="checkbox_animated"
                         />
                         <Label check for="showLinkOnUI" className="fw-medium">
-                          Show Link On UI
+                          Show In Menu and Enable Redirection
                         </Label>
                       </FormGroup>
                     </div>

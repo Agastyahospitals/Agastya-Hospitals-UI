@@ -1688,7 +1688,7 @@ const DoctorProfile = () => {
                       {awardItems.map((award, idx) => (
                         <div
                           key={award.key ?? `${award.title}-${idx}`}
-                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-5 py-4 min-h-[94px] shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-2 py-3 min-h-[94px] shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
                         >
                           <TrophyIcon />
                           <div className="min-w-0">
@@ -1835,7 +1835,7 @@ const DoctorProfile = () => {
                           >
                             <PublicationBanner item={item} index={idx} />
 
-                            <div className="p-5 flex-1 flex flex-col justify-between">
+                            <div className="p-4 flex-1 flex flex-col justify-between">
                               <div>
                                 <h3 className="text-[#0c294a] text-[15px] font-bold leading-snug mb-2 mt-0">
                                   {item.title}
@@ -1917,7 +1917,7 @@ const DoctorProfile = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
                       {treatmentItems.map((treatment, idx) => (
-                        <a
+                        <a 
                           key={treatment.id || `${treatment.name}-${idx}`}
                           href="#doctor-expertise-details"
                           onClick={(e) => {
@@ -1926,7 +1926,7 @@ const DoctorProfile = () => {
                               .getElementById("doctor-expertise-details")
                               ?.scrollIntoView({ behavior: "smooth" });
                           }}
-                          className={`group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
+                          className={`doctor-treatments-link group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
                             ? "border-t border-[#e5ecf4]"
                             : idx === 1
                               ? "md:border-t md:border-[#e5ecf4]"
