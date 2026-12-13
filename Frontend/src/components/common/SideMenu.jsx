@@ -66,12 +66,12 @@ const SideMenu = ({ navItems, dropdownItems, pathname }) => {
               {navItems.map(({ path, label }) => (
                 <li
                   key={path}
-                  className={`border-0 shadow-sm py-2 px-3 mb-2 nav-item position-relative ${label === "About Us" || label === "Specialties"
+                  className={`border-0 shadow-sm py-2 px-3 mb-2 nav-item position-relative ${label === "About Us" || label === "Specialties" || label === "Treatments"
                     ? "dropdown"
                     : ""
                     } ${pathname === path ? "side_menu_item_active" : ""}`}
                 >
-                  {label === "About Us" || label === "Specialties" ? (
+                  {label === "About Us" || label === "Specialties" || label === "Treatments" ? (
                     <>
                       <button
                         className="w-100 d-flex justify-content-between align-items-center bg-transparent border-0 p-0"
@@ -105,7 +105,9 @@ const SideMenu = ({ navItems, dropdownItems, pathname }) => {
                                 to={
                                   label === "Specialties"
                                     ? `/specialty/${item.path}`
-                                    : item.path
+                                    : label === "Treatments"
+                                      ? `/treatment/${item.path}`
+                                      : item.path
                                 }
                                 className="dropdown-item"
                                 onClick={() => {

@@ -22,6 +22,8 @@ import MedicalReports from "./pages/MedicalReports";
 import Patient from "./pages/Patient";
 import Specialties from "./pages/Specialties";
 import SpecialtyDetails from "./pages/SpecialtyDetails";
+import Treatments from "./pages/Treatments";
+import TreatmentDetails from "./pages/TreatmentDetails";
 import NotFound from "./pages/NotFound";
 
 export const routes = [
@@ -51,6 +53,9 @@ export const routes = [
   { path: "/blogs/:urlSlug", component: BlogDetails },
   { path: "/specialty/:specialty", component: SpecialtyDetails },
   { path: "/specialties/:specialty", component: SpecialtyDetails },
+  { path: "/treatments", component: Treatments },
+  { path: "/treatment/:treatment", component: TreatmentDetails },
+  { path: "/treatments/:treatment", component: TreatmentDetails },
   { path: "/gallery", component: Gallery },
   { path: "*", component: NotFound },
 ];
