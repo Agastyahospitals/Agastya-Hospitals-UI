@@ -98,15 +98,15 @@
   cursor: pointer !important;
 }
 
-  .common-btn-sm  {
-    border: 1px solid #022b50;
-    padding: 12px 20px;
-    font-size: 14px;
-    border-radius: 50px;
-    color: #000;
-    display: inline-block;
-    margin-bottom: 8px;
-  }
+.common-btn-sm {
+  border: 1px solid #022b50;
+  padding: 12px 20px;
+  font-size: 14px;
+  border-radius: 50px;
+  color: #000;
+  display: inline-block;
+  margin-bottom: 8px;
+}
 
 /* .sidebar-section {
   margin-bottom: 1.5rem;
@@ -762,11 +762,11 @@ select.form-select {
 
 
 .specialty-card-home .spec-desc-card {
-  min-height:100px;
+  min-height: 100px;
 }
 
 .specialty-card-home .spec-title {
-  min-height:56px;
+  min-height: 56px;
 }
 
 .specialty-card-home-active {
@@ -1030,7 +1030,7 @@ select.form-select {
 .packagename {
   font-size: 20px;
   font-weight: 700;
-  min-height:50px;
+  min-height: 50px;
   margin-bottom: 15px;
   color: #000;
 }
@@ -1113,7 +1113,7 @@ h1.main-title-center,
 }
 
 .main-title-left {
-   position: relative;
+  position: relative;
   font-size: 50px;
   font-weight: 700;
   color: #000;
@@ -1123,7 +1123,7 @@ h1.main-title-center,
   margin-top: 5px;
   margin-bottom: 40px;
   letter-spacing: -1px;
-  padding:40px 60px;
+  padding: 40px 60px;
 }
 
 .main-title-alt span {
@@ -1144,7 +1144,7 @@ h1.main-title-center::after,
   height: 26px;
   margin-bottom: 10px;
   /* background: url("https://imagizer.imageshack.com/img924/3923/2yL1eB.png"); */
-  
+
   background-repeat: no-repeat;
   background-size: contain;
 }
@@ -1255,13 +1255,13 @@ h1.main-title-center::after,
 
 .doctor-profile-info li label {
   font-size: 14px !important;
-  color:#000 !important;
+  color: #000 !important;
   font-weight: 600;
 }
 
 .doctor-profile-info li p {
   font-size: 14px !important;
-  color:#555;
+  color: #555;
   font-weight: normal;
 }
 
@@ -3312,13 +3312,29 @@ footer {
 
 .nav-item.dropdown:hover .specialties-list {
   display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   /* width: 35rem; */
   min-width: 640px;
-  max-width: 640px;
+  max-width: min(640px, 90vw);
   position: absolute;
   /* top: 1.6rem; */
   top: 2rem;
   left: 0;
+  padding: 10px 8px;
+}
+
+.specialties-list>div {
+  min-width: 0;
+}
+
+.specialties-list .dropdown-item,
+.side_menu_responsive_mobile .dropdown-item {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.4;
+  padding: 6px 12px;
 }
 
 .gallery-grid img {
@@ -4064,7 +4080,8 @@ footer {
   text-decoration: underline;
 }
 
-.doctor-treatments-link span{
+
+.doctor-treatments-link span {
   font-size: 16px !important;
 }
 
