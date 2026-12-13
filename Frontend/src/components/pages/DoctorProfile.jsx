@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DOCTORS_API, SLOTS_API, TREATMENTS_API } from "../../api/services";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
@@ -1135,13 +1135,24 @@ const DoctorProfile = () => {
       return [];
     }
     return doctorTreatments
-      .map((treatment) => ({
-        id: treatment._id || treatment.treatmentID,
-        name: String(
+      .map((treatment) => {
+        const name = String(
           treatment.treatmentName || treatment.name || treatment.title || ""
-        ).trim(),
-        showLinkOnUI: treatment.showLinkOnUI === true,
-      }))
+        ).trim();
+        const slug =
+          treatment.slug ||
+          name
+            .toLowerCase()
+            .replace(/&/g, "and")
+            .replace(/[^\w\s-]/g, "")
+            .replace(/\s+/g, "-");
+        return {
+          id: treatment._id || treatment.treatmentID,
+          name,
+          slug,
+          showLinkOnUI: treatment.showLinkOnUI === true,
+        };
+      })
       .filter((treatment) => isMeaningfulValue(treatment.name));
   }, [doctorTreatments]);
 
@@ -1916,31 +1927,50 @@ const DoctorProfile = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
-                      {treatmentItems.map((treatment, idx) => (
-                        <a 
-                          key={treatment.id || `${treatment.name}-${idx}`}
-                          href="#doctor-expertise-details"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            document
-                              .getElementById("doctor-expertise-details")
-                              ?.scrollIntoView({ behavior: "smooth" });
-                          }}
-                          className={`doctor-treatments-link group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
-                            ? "border-t border-[#e5ecf4]"
-                            : idx === 1
-                              ? "md:border-t md:border-[#e5ecf4]"
-                              : ""
-                            }`}
-                        >
-                          <span className="text-[#374c63] text-[13.5px] font-medium group-hover:text-[#0c294a] transition-colors">
-                            {treatment.name}
-                          </span>
-                          {treatment.showLinkOnUI && (
-                            <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          )}
-                        </a>
-                      ))}
+                      {treatmentItems.map((treatment, idx) => {
+                        const rowClassName = `doctor-treatments-link group flex items-center justify-between gap-4 py-3.5 border-b border-[#e5ecf4] no-underline ${idx === 0
+                          ? "border-t border-[#e5ecf4]"
+                          : idx === 1
+                            ? "md:border-t md:border-[#e5ecf4]"
+                            : ""
+                          }`;
+                        const content = (
+                          <>
+                            <span
+                              className={`text-[#374c63] text-[13.5px] font-medium transition-colors ${treatment.showLinkOnUI ? "group-hover:text-[#0c294a]" : ""
+                                }`}
+                            >
+                              {treatment.name}
+                            </span>
+                            {treatment.showLinkOnUI && (
+                              <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            )}
+                          </>
+                        );
+                        if (treatment.showLinkOnUI && treatment.slug) {
+                          return (
+                            <Link
+                              key={treatment.id || `${treatment.name}-${idx}`}
+                              to={`/treatment/${treatment.slug}`}
+                              onClick={() => {
+                                dispatch(setBreadcrumb(["Home", treatment.name]));
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              className={rowClassName}
+                            >
+                              {content}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <div
+                            key={treatment.id || `${treatment.name}-${idx}`}
+                            className={rowClassName}
+                          >
+                            {content}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
