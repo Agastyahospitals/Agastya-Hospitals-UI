@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DOCTORS_API, SLOTS_API } from "../../api/services";
+import { DOCTORS_API, SLOTS_API, TREATMENTS_API } from "../../api/services";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -482,6 +482,7 @@ const DoctorProfile = () => {
   const [canScrollPubUp, setCanScrollPubUp] = useState(false);
   const [canScrollPubDown, setCanScrollPubDown] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [doctorTreatments, setDoctorTreatments] = useState([]);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -634,6 +635,55 @@ const DoctorProfile = () => {
       cancelled = true;
     };
   }, [doctorProfile?.doctorID, selectedDate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadTreatments = async () => {
+      const ids = Array.isArray(doctorProfile?.treatmentIDs)
+        ? [
+            ...new Set(
+              doctorProfile.treatmentIDs.filter(
+                (id) => id !== undefined && id !== null && id !== ""
+              )
+            ),
+          ]
+        : [];
+      if (ids.length === 0) {
+        setDoctorTreatments([]);
+        return;
+      }
+      const results = await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const res = await axios.get(
+              `${TREATMENTS_API}?treatmentID=${encodeURIComponent(id)}`
+            );
+            const item = Array.isArray(res.data)
+              ? res.data[0]
+              : Array.isArray(res.data?.data)
+                ? res.data.data[0]
+                : res.data?.data || res.data;
+            return item && typeof item === "object" ? item : null;
+          } catch (error) {
+            return null;
+          }
+        })
+      );
+      if (cancelled) return;
+      setDoctorTreatments(
+        results.filter(
+          (item) =>
+            item &&
+            item.isActive !== false &&
+            isMeaningfulValue(item.treatmentName || item.name || item.title)
+        )
+      );
+    };
+    loadTreatments();
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorProfile?.treatmentIDs]);
 
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
@@ -1081,10 +1131,19 @@ const DoctorProfile = () => {
   };
 
   const treatmentItems = useMemo(() => {
-    return Array.isArray(doctorProfile.servicesOffered)
-      ? doctorProfile.servicesOffered.map((s) => String(s).trim()).filter(isMeaningfulValue)
-      : [];
-  }, [doctorProfile.servicesOffered]);
+    if (!Array.isArray(doctorTreatments) || doctorTreatments.length === 0) {
+      return [];
+    }
+    return doctorTreatments
+      .map((treatment) => ({
+        id: treatment._id || treatment.treatmentID,
+        name: String(
+          treatment.treatmentName || treatment.name || treatment.title || ""
+        ).trim(),
+        showLinkOnUI: treatment.showLinkOnUI === true,
+      }))
+      .filter((treatment) => isMeaningfulValue(treatment.name));
+  }, [doctorTreatments]);
 
   const faqItems = useMemo(() => {
     if (!Array.isArray(doctorProfile.faqs) || doctorProfile.faqs.length === 0) {
@@ -1859,7 +1918,7 @@ const DoctorProfile = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
                       {treatmentItems.map((treatment, idx) => (
                         <a
-                          key={`${treatment}-${idx}`}
+                          key={treatment.id || `${treatment.name}-${idx}`}
                           href="#doctor-expertise-details"
                           onClick={(e) => {
                             e.preventDefault();
@@ -1875,9 +1934,11 @@ const DoctorProfile = () => {
                             }`}
                         >
                           <span className="text-[#374c63] text-[13.5px] font-medium group-hover:text-[#0c294a] transition-colors">
-                            {treatment}
+                            {treatment.name}
                           </span>
-                          <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          {treatment.showLinkOnUI && (
+                            <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          )}
                         </a>
                       ))}
                     </div>
@@ -2058,8 +2119,8 @@ const DoctorProfile = () => {
                     <h3 className="f-w-700 f-18 mb-2">Expertise</h3>
                     <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
                       {treatmentItems.map((service, idx) => (
-                        <li key={idx} className="f-14 mb-1">
-                          {service}
+                        <li key={service.id || idx} className="f-14 mb-1">
+                          {service.name}
                         </li>
                       ))}
                     </ul>
