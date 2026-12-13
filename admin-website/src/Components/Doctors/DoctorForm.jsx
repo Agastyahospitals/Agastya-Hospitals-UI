@@ -346,6 +346,87 @@ const RepeatableItemCard = ({
   </div>
 );
 
+const treatmentSelectStyles = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: "42px",
+    borderRadius: "10px",
+    backgroundColor: state.isDisabled ? "#f1f5f9" : "#ffffff",
+    borderColor: state.isFocused ? "#7366ff" : "#cbd5e1",
+    boxShadow: state.isFocused
+      ? "0 0 0 3px rgba(115, 102, 255, 0.14)"
+      : "0 1px 2px rgba(15, 23, 42, 0.04)",
+    padding: "2px 4px",
+    transition: "border-color 0.18s ease, box-shadow 0.18s ease",
+    "&:hover": {
+      borderColor: state.isFocused ? "#7366ff" : "#94a3b8",
+    },
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: "#94a3b8",
+    fontSize: "13.5px",
+  }),
+  valueContainer: (base) => ({
+    ...base,
+    gap: "6px",
+    padding: "4px 6px",
+  }),
+  multiValue: (base) => ({
+    ...base,
+    backgroundColor: "rgba(115, 102, 255, 0.1)",
+    border: "1px solid rgba(115, 102, 255, 0.24)",
+    borderRadius: "999px",
+    padding: "1px 4px",
+    margin: 0,
+  }),
+  multiValueLabel: (base) => ({
+    ...base,
+    color: "#4f46e5",
+    fontSize: "12.5px",
+    fontWeight: 600,
+    padding: "2px 6px",
+  }),
+  multiValueRemove: (base) => ({
+    ...base,
+    color: "#6366f1",
+    borderRadius: "999px",
+    cursor: "pointer",
+    paddingLeft: "4px",
+    paddingRight: "4px",
+    "&:hover": {
+      backgroundColor: "rgba(220, 38, 38, 0.12)",
+      color: "#dc2626",
+    },
+  }),
+  menu: (base) => ({
+    ...base,
+    borderRadius: "10px",
+    border: "1px solid #e2e8f0",
+    boxShadow: "0 10px 25px rgba(15, 23, 42, 0.1)",
+    overflow: "hidden",
+    zIndex: 20,
+  }),
+  menuList: (base) => ({
+    ...base,
+    padding: "6px",
+  }),
+  option: (base, state) => ({
+    ...base,
+    borderRadius: "7px",
+    fontSize: "13.5px",
+    padding: "8px 12px",
+    cursor: "pointer",
+    backgroundColor: state.isSelected
+      ? "#7366ff"
+      : state.isFocused
+        ? "rgba(115, 102, 255, 0.08)"
+        : "transparent",
+    color: state.isSelected ? "#ffffff" : "#1e293b",
+    fontWeight: state.isSelected ? 600 : 400,
+  }),
+};
+
 const initialFormState = {
   fullName: "",
   mobile: "",
@@ -436,6 +517,10 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       label: treatment.treatmentName,
     }));
 
+  const selectedTreatments = treatmentOptions.filter((option) =>
+    (formState.treatmentIDs || []).includes(option.value)
+  );
+
   // Fetch departments, specialities, and treatments data
   const fetchData = async () => {
     try {
@@ -511,8 +596,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         speciality: mappedSpeciality,
         treatmentIDs: Array.isArray(initialData.treatmentIDs)
           ? initialData.treatmentIDs
-              .map(Number)
-              .filter((id) => Number.isInteger(id) && id > 0)
+            .map(Number)
+            .filter((id) => Number.isInteger(id) && id > 0)
           : [],
         // Handle array fields properly
         education: normalizedEducation,
@@ -1011,11 +1096,13 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     if (isValid) {
       try {
         // Prepare data for API (remove profilePicture if it's a File object)
-        const formattedName = (
-          /^dr?\s*/i.test(formState.fullName)
-            ? formState.fullName
-            : `Dr ${formState.fullName}`
-        ).replace(/\b\w/g, (c) => c.toUpperCase());
+        const trimmedName = formState.fullName.trim();
+        const nameWithPrefix = /^dr(?:\.|\s|$)/i.test(trimmedName)
+          ? trimmedName.replace(/^dr\.?\s*/i, "Dr ")
+          : `Dr ${trimmedName}`;
+        const formattedName = nameWithPrefix.replace(/\b\w/g, (c) =>
+          c.toUpperCase()
+        );
         const submitData = { ...formState };
 
         submitData.fullName = formattedName;
@@ -1508,28 +1595,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                       </Input>
                       {/* <ValidationAlert error={formErrors.speciality} /> */}
                     </Col>
-                    <Col md="4 mb-3">
-                      <Label className="form-label" for="treatmentIDs">
-                        Treatments
-                      </Label>
-                      <Select
-                        inputId="treatmentIDs"
-                        isMulti
-                        options={treatmentOptions}
-                        value={treatmentOptions.filter((option) =>
-                          formState.treatmentIDs.includes(option.value)
-                        )}
-                        onChange={handleTreatmentsChange}
-                        placeholder={
-                          isLoadingData
-                            ? "Loading treatments..."
-                            : "Select treatments"
-                        }
-                        isDisabled={isLoadingData}
-                        closeMenuOnSelect={false}
-                        noOptionsMessage={() => "No treatments available"}
-                      />
-                    </Col>
+
                     <Col md="4 mb-3">
                       <Label className="form-label" for="yearsOfExperience">
                         Years of Experience
@@ -2349,6 +2415,50 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                           }
                         )}
                       </RepeatableSection>
+                    </Col>
+
+                    <Col md="12 mb-3">
+                      <div className="doctor-repeatable-section">
+                        <div className="doctor-repeatable-section__header">
+                          <div className="doctor-repeatable-section__title-group">
+                            <Label
+                              className="doctor-repeatable-section__title mb-0"
+                              for="treatmentIDs"
+                            >
+                              Treatments
+                            </Label>
+                            <span className="doctor-repeatable-section__count">
+                              {selectedTreatments.length}
+                            </span>
+                          </div>
+                          {selectedTreatments.length > 0 && (
+                            <button
+                              type="button"
+                              className="doctor-select-clear-btn"
+                              onClick={() => handleTreatmentsChange([])}
+                            >
+                              Clear all
+                            </button>
+                          )}
+                        </div>
+                        <Select
+                          inputId="treatmentIDs"
+                          isMulti
+                          options={treatmentOptions}
+                          value={selectedTreatments}
+                          onChange={handleTreatmentsChange}
+                          styles={treatmentSelectStyles}
+                          placeholder={
+                            isLoadingData
+                              ? "Loading treatments..."
+                              : "Select treatments"
+                          }
+                          isDisabled={isLoadingData}
+                          closeMenuOnSelect={false}
+                          isClearable={false}
+                          noOptionsMessage={() => "No treatments available"}
+                        />
+                      </div>
                     </Col>
 
                     <Col md="12 mb-3">
