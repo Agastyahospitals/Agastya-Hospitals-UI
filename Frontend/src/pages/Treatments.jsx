@@ -102,9 +102,12 @@ const Treatments = () => {
                 return (
                   <div
                     key={treatment._id || treatment.treatmentID || slug}
-                    className="col-lg-3"
+                    className="col-lg-3 col-md-6 mb-4 d-flex"
                   >
-                    <div className="specialtypage-card">
+                    <div
+                      className="specialtypage-card w-100 mb-0"
+                      style={{ display: "flex", flexDirection: "column" }}
+                    >
                       <div className="mb-3">
                         {imgSrc ? (
                           <img
@@ -149,13 +152,13 @@ const Treatments = () => {
                         {treatment.treatmentName}
                       </h5>
                       <p
-                        className="specialtypage-desc"
-                        style={{ minHeight: 40 }}
+                        className="specialtypage-desc line-clamp-3 leading-snug"
+                        style={{ minHeight: 58 }}
                       >
                         {descText}
                       </p>
 
-                      <div className="specialtypage-btn">
+                      <div className="specialtypage-btn mt-auto mb-0 pt-2">
                         <Link
                           className="f-12 text-primary cursor-pointer"
                           to={`/treatment/${slug}`}
