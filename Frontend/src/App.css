@@ -3629,7 +3629,7 @@ footer {
 }
 
 .doctor-hero-book-btn:hover {
-  background-color: #d61d48;
+  background-color: #cd1e29;
   transform: translateY(-1px);
   box-shadow: 0 10px 24px rgba(237, 37, 83, 0.34);
 }
@@ -3799,10 +3799,10 @@ footer {
 }
 
 .doctor-booking-pill.is-active {
-  background-color: #ed2553;
-  border-color: #ed2553;
+  background-color: #022b50;
+  border-color: #022b50;
   color: #ffffff;
-  box-shadow: 0 5px 14px rgba(237, 37, 83, 0.28);
+  box-shadow: 0 5px 14px rgba(37, 134, 237, 0.28);
 }
 
 .doctor-booking-pill-top {
@@ -3845,7 +3845,7 @@ footer {
 }
 
 .doctor-booking-submit-btn:hover {
-  background-color: #d61d48;
+  background-color: #cd1e29;
   transform: translateY(-1px);
   box-shadow: 0 10px 24px rgba(237, 37, 83, 0.34);
 }
@@ -3926,7 +3926,7 @@ footer {
   width: 4px;
   height: 26px;
   border-radius: 9999px;
-  background-color: #ed2553;
+  background-color: #cd1e29;
   flex-shrink: 0;
 }
 
@@ -3934,12 +3934,12 @@ footer {
   font-size: clamp(22px, 2.4vw, 26px);
   font-weight: 800;
   line-height: 1.25;
-  color: #0c294a;
+  color: #022b50;
   margin: 0;
 }
 
 .doctor-about-heading-name {
-  color: #ed2553;
+  color: #022b50;
 }
 
 .doctor-about-text {

@@ -314,31 +314,69 @@ const PublicationBanner = ({ item, index }) => {
 };
 
 const MembershipShieldBg = ({ id }) => (
-  <svg
-    viewBox="0 0 300 270"
-    preserveAspectRatio="none"
-    className="absolute inset-0 w-full h-full pointer-events-none"
-    style={{ filter: "drop-shadow(0 8px 18px rgba(1, 58, 84, 0.14))" }}
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1">
-        <stop offset="0%" stopColor="#0f7b96" />
-        <stop offset="55%" stopColor="#055974" />
-        <stop offset="100%" stopColor="#003a54" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M16 0 H284 L300 16 V166 L284 206 L150 270 L16 206 L0 166 V16 Z"
-      fill={`url(#${id})`}
-    />
-    <path
-      d="M22 10 H278 L290 22 V163 L276 199 L150 258 L24 199 L10 163 V22 Z"
-      fill="none"
-      stroke="rgba(180, 226, 238, 0.32)"
-      strokeWidth="1.2"
-    />
-  </svg>
+ 
+<svg
+  viewBox="0 0 300 348"
+  preserveAspectRatio="none"
+  className="absolute inset-0 w-full h-full pointer-events-none"
+  style={{
+    filter: "drop-shadow(0 8px 18px rgba(2, 43, 80, 0.18))"
+  }}
+  aria-hidden="true"
+>
+  <defs>
+    <linearGradient
+      id={id}
+      x1="0.5"
+      y1="0"
+      x2="0.5"
+      y2="1"
+    >
+      <stop offset="0%" stopColor="#07547D" />
+      <stop offset="48%" stopColor="#03416B" />
+      <stop offset="100%" stopColor="#011D37" />
+    </linearGradient>
+  </defs>
+
+  {/* Main shield body */}
+  <path
+    d="
+      M16 0
+      H284
+      L300 23
+      V230
+      Q300 261 273 278
+      L150 348
+      L27 278
+      Q0 261 0 230
+      V23
+      Z
+    "
+    fill={`url(#${id})`}
+    stroke="#126187"
+    strokeWidth="2"
+  />
+
+  {/* Inner shield border */}
+  <path
+    d="
+      M24 16
+      H276
+      L284 29
+      V229
+      Q284 252 264 265
+      L150 337
+      L36 265
+      Q16 252 16 229
+      V29
+      Z
+    "
+    fill="none"
+    stroke="rgba(130, 175, 197, 0.55)"
+    strokeWidth="1.5"
+  />
+</svg>
+
 );
 
 const extractAwardsList = (htmlString) => extractCleanList(htmlString);
@@ -842,7 +880,7 @@ const DoctorProfile = () => {
     if (!useTimelineExperience) return [];
     const circleSize = "w-[114px] h-[114px]";
     const icons = [
-      <FiFileText className="text-[#1b7a78] text-[28px]" />,
+      <FiFileText className="text-[#022b50] text-[28px]" />,
       <FaGraduationCap className="text-[#3e3b4a] text-[30px]" />,
       <HospitalBuildingIcon size={42} />,
       <HospitalBuildingIcon size={42} />,
@@ -897,7 +935,7 @@ const DoctorProfile = () => {
             year: yearLabel,
             circleSize,
             content: (
-              <span className="text-[#1b7a78] text-[10.5px] font-extrabold tracking-wide leading-tight text-center uppercase px-2">
+              <span className="text-[#022b50] text-[10.5px] font-extrabold tracking-wide leading-tight text-center uppercase px-2">
                 AGASTYA
                 <br />
                 HOSPITALS
@@ -1510,9 +1548,9 @@ const DoctorProfile = () => {
                   </button>
                 </div>
 
-                <div className="doctor-about-visual-card" aria-hidden="true">
+                {/*<div className="doctor-about-visual-card" aria-hidden="true">
                   <HospitalBuildingIcon size={54} />
-                </div>
+                </div>*/}
               </div>
             </section>
           )}
@@ -1525,7 +1563,7 @@ const DoctorProfile = () => {
                   <div>
                     <div className="flex items-center gap-3 mb-7">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1533,7 +1571,7 @@ const DoctorProfile = () => {
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {educationCards.map((card, idx) => (
                         <div
                           key={`${card.variant}-${idx}`}
@@ -1551,7 +1589,7 @@ const DoctorProfile = () => {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-[#ed2553] text-[20px] font-bold leading-snug mb-1">
+                            <h3 className="text-[#cd1e29] text-[16px] font-bold leading-snug mb-1">
                               {card.title}
                             </h3>
                             <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
@@ -1569,7 +1607,7 @@ const DoctorProfile = () => {
                   <div>
                     <div className="flex items-center gap-3 mb-10">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1607,7 +1645,7 @@ const DoctorProfile = () => {
                           >
                             <div className="h-[116px] flex items-end justify-center mb-3">
                               <div
-                                className={`${step.circleSize} rounded-full bg-[#edf7f7] border-[1.5px] border-[#1b7a78] flex items-center justify-center shadow-sm`}
+                                className={`${step.circleSize} rounded-full bg-[#f4f8ff] border-[1.5px] border-[#022b50] flex items-center justify-center shadow-sm`}
                               >
                                 {step.content}
                               </div>
@@ -1621,7 +1659,7 @@ const DoctorProfile = () => {
                               </p>
                             )}
                             {step.year && (
-                              <span className="mt-2 inline-block rounded-full bg-[#fdf0f3] px-3.5 py-1 text-[11.5px] font-medium text-[#7a646b] text-center">
+                              <span className="mt-2 inline-block rounded-full bg-[#f4f8ff] px-3.5 py-1 text-[11.5px] font-medium text-[#cd1e29] text-center">
                                 {step.year}
                               </span>
                             )}
@@ -1646,7 +1684,7 @@ const DoctorProfile = () => {
                   <div>
                     <div className="flex items-center gap-3 mb-7">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1687,7 +1725,7 @@ const DoctorProfile = () => {
                   <div className="border-t border-[#eef2f6] pt-12">
                     <div className="flex items-center gap-3 mb-7">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1695,7 +1733,7 @@ const DoctorProfile = () => {
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {awardItems.map((award, idx) => (
                         <div
                           key={award.key ?? `${award.title}-${idx}`}
@@ -1730,7 +1768,7 @@ const DoctorProfile = () => {
                   <div className="border-t border-[#eef2f6] pt-12">
                     <div className="flex items-center gap-3 mb-8">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1746,8 +1784,8 @@ const DoctorProfile = () => {
                           disabled={membershipIndex === 0}
                           aria-label="Previous memberships"
                           className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex === 0
-                            ? "bg-[#b9dee6] text-white cursor-default"
-                            : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                            ? "bg-[#e7effc] text-white cursor-default"
+                            : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
                             }`}
                         >
                           <FiChevronLeft className="text-[16px]" />
@@ -1759,7 +1797,7 @@ const DoctorProfile = () => {
                           ? "grid-cols-1 max-w-[340px]"
                           : visibleMemberships.length === 2
                             ? "grid-cols-1 md:grid-cols-2 max-w-[700px]"
-                            : "grid-cols-1 md:grid-cols-3"
+                            : "grid-cols-1 md:grid-cols-4"
                           }`}
                       >
                         {visibleMemberships.map((item, idx) => (
@@ -1792,8 +1830,8 @@ const DoctorProfile = () => {
                           disabled={membershipIndex >= maxMembershipIndex}
                           aria-label="Next memberships"
                           className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${membershipIndex >= maxMembershipIndex
-                            ? "bg-[#b9dee6] text-white cursor-default"
-                            : "bg-[#0c7c93] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                            ? "bg-[#e7effc] text-white cursor-default"
+                            : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
                             }`}
                         >
                           <FiChevronRight className="text-[16px]" />
@@ -1808,7 +1846,7 @@ const DoctorProfile = () => {
                   <div className="border-t border-[#eef2f6] pt-12">
                     <div className="flex items-center gap-3 mb-6">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1870,7 +1908,7 @@ const DoctorProfile = () => {
                                     href={item.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                    className="inline-flex items-center gap-1 text-[#cd1e29] text-[12.5px] font-bold hover:underline w-fit no-underline"
                                   >
                                     View Publication &#8599;
                                   </a>
@@ -1883,7 +1921,7 @@ const DoctorProfile = () => {
                                         .getElementById("doctor-research-details")
                                         ?.scrollIntoView({ behavior: "smooth" });
                                     }}
-                                    className="inline-flex items-center gap-1 text-[#ed2553] text-[12.5px] font-bold hover:underline w-fit no-underline"
+                                    className="inline-flex items-center gap-1 text-[#cd1e29] text-[12.5px] font-bold hover:underline w-fit no-underline"
                                   >
                                     View Publication &#8599;
                                   </a>
@@ -1918,7 +1956,7 @@ const DoctorProfile = () => {
                   <div className="border-t border-[#eef2f6] pt-12">
                     <div className="flex items-center gap-3 mb-7">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -1943,7 +1981,7 @@ const DoctorProfile = () => {
                               {treatment.name}
                             </span>
                             {treatment.showLinkOnUI && (
-                              <FiArrowUpRight className="text-[#ed2553] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                              <FiArrowUpRight className="text-[#cd1e29] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                             )}
                           </>
                         );
@@ -1980,7 +2018,7 @@ const DoctorProfile = () => {
                   <div className="border-t border-[#eef2f6] pt-12">
                     <div className="flex items-center gap-3 mb-7">
                       <span
-                        className="w-1 h-6 rounded-full bg-[#ed2553] shrink-0"
+                        className="w-1 h-6 rounded-full bg-[#cd1e29] shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="text-[22px] md:text-[26px] font-extrabold text-[#0c294a] leading-tight m-0">
@@ -2005,9 +2043,9 @@ const DoctorProfile = () => {
                                 {faq.question}
                               </span>
                               {isOpen ? (
-                                <FiChevronUp className="text-[#ed2553] text-[15px] shrink-0" />
+                                <FiChevronUp className="text-[#cd1e29] text-[15px] shrink-0" />
                               ) : (
-                                <FiChevronDown className="text-[#ed2553] text-[15px] shrink-0" />
+                                <FiChevronDown className="text-[#cd1e29] text-[15px] shrink-0" />
                               )}
                             </button>
                             {isOpen && (
