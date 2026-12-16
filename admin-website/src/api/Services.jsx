@@ -239,24 +239,44 @@ export const fetchDoctorById = async (id) => {
   }
 };
 
+const createDoctorFormData = (doctorData) => {
+  const formData = new FormData();
+  const imageFieldPrefixes = {
+    education: "educationImage",
+    experienceDescription: "experienceImage",
+    researchAndPublications: "researchImage",
+  };
+  const isFile = (value) => typeof File !== "undefined" && value instanceof File;
+
+  Object.keys(doctorData).forEach((key) => {
+    const value = doctorData[key];
+    if (value === null || value === undefined) return;
+
+    if (key === "profilePicture" && isFile(value)) {
+      formData.append(key, value);
+    } else if (Array.isArray(value)) {
+      const imageFieldPrefix = imageFieldPrefixes[key];
+      const serializedValue = imageFieldPrefix
+        ? value.map((item, index) => {
+            if (isFile(item.image)) {
+              formData.append(`${imageFieldPrefix}${index}`, item.image);
+              return { ...item, image: null };
+            }
+            return item;
+          })
+        : value;
+      formData.append(key, JSON.stringify(serializedValue));
+    } else {
+      formData.append(key, value);
+    }
+  });
+
+  return formData;
+};
+
 export const createDoctor = async (doctorData) => {
   try {
-    const formData = new FormData();
-    
-    // Add all form fields to FormData
-    Object.keys(doctorData).forEach(key => {
-      if (doctorData[key] !== null && doctorData[key] !== undefined) {
-        if (key === 'profilePicture' && doctorData[key] instanceof File) {
-          formData.append(key, doctorData[key]);
-        } else if (Array.isArray(doctorData[key])) {
-          // Convert arrays to JSON strings
-          formData.append(key, JSON.stringify(doctorData[key]));
-        } else {
-          formData.append(key, doctorData[key]);
-        }
-      }
-    });
-
+    const formData = createDoctorFormData(doctorData);
     const response = await axios.post(DOCTORS_API, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
@@ -270,22 +290,7 @@ export const createDoctor = async (doctorData) => {
 
 export const updateDoctor = async (id, doctorData) => {
   try {
-    console.log("doctordataend", doctorData);
-    const formData = new FormData();
-    
-    // Add all form fields to FormData
-    Object.keys(doctorData).forEach(key => {
-      if (doctorData[key] !== null && doctorData[key] !== undefined) {
-        if (key === 'profilePicture' && doctorData[key] instanceof File) {
-          formData.append(key, doctorData[key]);
-        } else if (Array.isArray(doctorData[key])) {
-          // Convert arrays to JSON strings
-          formData.append(key, JSON.stringify(doctorData[key]));
-        } else {
-          formData.append(key, doctorData[key]);
-        }
-      }
-    });
+    const formData = createDoctorFormData(doctorData);
 
     const response = await axios.put(
       `${DOCTORS_API}?doctorID=${id}`, // Use query param instead of path param
@@ -296,7 +301,6 @@ export const updateDoctor = async (id, doctorData) => {
         },
       }
     );
-    console.log("DOCTOR response  ", response);
     return response.data;
   } catch (error) {
     throw error;

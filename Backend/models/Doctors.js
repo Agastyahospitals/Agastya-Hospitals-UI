@@ -15,6 +15,7 @@ const experienceSchema = new mongoose.Schema({
   designation: { type: String },
   hospitalName: { type: String },
   location: { type: String },
+  image: { type: String, default: '' },
   isCurrent: { type: Boolean, default: false },
   displayOrder: { type: Number }
 }, { _id: false });
