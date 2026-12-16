@@ -371,10 +371,20 @@ export const updateUserRole = async (id, userRoleData) => {
 
 export const deleteUserRole = async (id) => {
   try {
-    const response = await axios.delete(`${USER_ROLES_API}/${id}`);
+    const response = await axios.delete(`${USER_ROLES_API}?roleID=${id}`);
     return response.data;
   } catch (error) {
     console.error("Error deleting user role:", error);
+    throw error;
+  }
+};
+
+export const deleteUser = async (id) => {
+  try {
+    const response = await axios.delete(`${USERS_API}?userID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting user:", error);
     throw error;
   }
 };

@@ -49,6 +49,7 @@ const publicationSchema = new mongoose.Schema({
 const doctorSchema = new mongoose.Schema({
   doctorID: { type: Number, required: true, unique: true },
   fullName: { type: String, required: true },
+  isActive: { type: Boolean, default: true },
   countryCode: { type: String, required: true }, 
   mobile: { type: String, required: true },
   email: { type: String, required: true, unique: true },
