@@ -162,12 +162,30 @@ const AllCards = ({ onEditDoctor, refreshTrigger = 0 }) => {
                 </div>
 
                 <div className="doctor-profile-card__right">
-                  <h5
-                    className="doctor-profile-card__name"
-                    title={doctor.fullName || ""}
-                  >
-                    {doctor.fullName || "N/A"}
-                  </h5>
+                  <div className="doctor-profile-card__header">
+                    <h5
+                      className="doctor-profile-card__name"
+                      title={doctor.fullName || ""}
+                    >
+                      {doctor.fullName || "N/A"}
+                    </h5>
+                    <span
+                      className={`doctor-status-pill ${
+                        doctor.isActive
+                          ? "doctor-status-pill--active"
+                          : "doctor-status-pill--inactive"
+                      }`}
+                    >
+                      <span
+                        className={`doctor-status-dot ${
+                          doctor.isActive
+                            ? "doctor-status-dot--active"
+                            : "doctor-status-dot--inactive"
+                        }`}
+                      />
+                      {doctor.isActive ? "Active" : "InActive"}
+                    </span>
+                  </div>
                   <div
                     className="doctor-profile-card__qual"
                     title={qualificationText}

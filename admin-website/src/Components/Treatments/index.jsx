@@ -1,4 +1,10 @@
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Breadcrumbs } from "../../AbstractElements";
 import { Col, Container, Row } from "reactstrap";
 import TableComponent from "../Common/Component/TableComponent";
@@ -19,7 +25,10 @@ import "./Treatments.css";
 
 const stripHtml = (html = "") => {
   if (!html) return "";
-  return String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return String(html)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 };
 
 const TreatmentThumbnail = ({ src, alt }) => {
@@ -50,12 +59,16 @@ const BooleanStatusBadge = ({ value, variant }) => {
     return (
       <span
         className={`treatment-status-pill ${
-          isTrue ? "treatment-status-pill--active" : "treatment-status-pill--inactive"
+          isTrue
+            ? "treatment-status-pill--active"
+            : "treatment-status-pill--inactive"
         }`}
       >
         <span
           className={`treatment-status-dot ${
-            isTrue ? "treatment-status-dot--active" : "treatment-status-dot--inactive"
+            isTrue
+              ? "treatment-status-dot--active"
+              : "treatment-status-dot--inactive"
           }`}
         />
         {isTrue ? "Active" : "Inactive"}
@@ -66,7 +79,9 @@ const BooleanStatusBadge = ({ value, variant }) => {
   return (
     <span
       className={`treatment-status-pill ${
-        isTrue ? "treatment-status-pill--visible" : "treatment-status-pill--hidden"
+        isTrue
+          ? "treatment-status-pill--visible"
+          : "treatment-status-pill--hidden"
       }`}
     >
       {isTrue ? <FaEye size={12} /> : <FaEyeSlash size={12} />}
@@ -90,8 +105,8 @@ const Treatments = () => {
       const list = Array.isArray(payload)
         ? payload
         : Array.isArray(payload?.data)
-        ? payload.data
-        : [];
+          ? payload.data
+          : [];
       setTreatments(list);
     } catch (error) {
       const status = error.response?.status;
@@ -116,7 +131,9 @@ const Treatments = () => {
 
     return treatments.filter((item) => {
       const nameMatch = item.treatmentName?.toLowerCase().includes(query);
-      const descMatch = stripHtml(item.description).toLowerCase().includes(query);
+      const descMatch = stripHtml(item.description)
+        .toLowerCase()
+        .includes(query);
       const statusText = item.isActive ? "active" : "inactive";
       const uiVisibilityText = item.showLinkOnUI ? "visible" : "hidden";
 
@@ -202,101 +219,111 @@ const Treatments = () => {
 
       {!showTreatmentForm ? (
         <Container fluid={true}>
-        {loading ? (
-          <TableSkeleton rows={8} columns={6} />
-        ) : (
-          <Row className="widget-grid">
-            <Col lg="12" md="12" sm="12" xs="12">
-              <TableComponent
-                isSearch={true}
-                searchText={searchText}
-                onSearch={(e) => setSearchText(e.target.value)}
-                headers={[
-                  "Image",
-                  "Treatment Name",
-                  "Description",
-                  "Active",
-                  "Show Link On UI",
-                  "Action",
-                ]}
-                tableBody={
-                  <tbody>
-                    {filteredTreatments.length === 0 ? (
-                      <tr>
-                        <td colSpan="6" className="text-center py-4 text-muted">
-                          No Treatments found
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredTreatments.map((item, index) => {
-                        return (
-                          <tr
-                            key={
-                              item._id?.$oid ||
-                              item._id ||
-                              item.treatmentID ||
-                              index
-                            }
+          {loading ? (
+            <TableSkeleton rows={8} columns={6} />
+          ) : (
+            <Row className="widget-grid">
+              <Col lg="12" md="12" sm="12" xs="12">
+                <TableComponent
+                  isSearch={true}
+                  searchText={searchText}
+                  onSearch={(e) => setSearchText(e.target.value)}
+                  headers={[
+                    "Image",
+                    "Treatment Name",
+                    "Description",
+                    "Active",
+                    "Show Link On UI",
+                    "Show On Header Nav",
+                    "Action",
+                  ]}
+                  tableBody={
+                    <tbody>
+                      {filteredTreatments.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan="6"
+                            className="text-center py-4 text-muted"
                           >
-                            <td>
-                              <TreatmentThumbnail
-                                src={item.image}
-                                alt={item.treatmentName}
-                              />
-                            </td>
-                            <td>
-                              <span className="treatment-name-text">
-                                {item.treatmentName || "N/A"}
-                              </span>
-                            </td>
-                            <td>
-                              <div
-                                className="treatment-desc-cell"
-                                title={stripHtml(item.description)}
-                              >
-                                {stripHtml(item.description) || "N/A"}
-                              </div>
-                            </td>
-                            <td>
-                              <BooleanStatusBadge
-                                value={item.isActive}
-                                variant="active"
-                              />
-                            </td>
-                            <td>
-                              <BooleanStatusBadge
-                                value={item.showLinkOnUI}
-                                variant="visibility"
-                              />
-                            </td>
-                            <td>
-                              <div className="d-flex align-items-center">
-                                <FaPencilAlt
-                                  color="#7366ff"
-                                  onClick={() => handleEditTreatment(item)}
-                                  className="me-2 text-primary cursor-pointer"
-                                  title="Edit Treatment"
+                            No Treatments found
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredTreatments.map((item, index) => {
+                          return (
+                            <tr
+                              key={
+                                item._id?.$oid ||
+                                item._id ||
+                                item.treatmentID ||
+                                index
+                              }
+                            >
+                              <td>
+                                <TreatmentThumbnail
+                                  src={item.image}
+                                  alt={item.treatmentName}
                                 />
-                                &nbsp;&nbsp;
-                                <span className="text-muted">|</span>
-                                &nbsp;&nbsp;
-                                <FaTrashAlt
-                                  onClick={() => handleDeleteTreatment(item)}
-                                  className="text-danger cursor-pointer"
-                                  title="Delete Treatment"
+                              </td>
+                              <td>
+                                <span className="treatment-name-text">
+                                  {item.treatmentName || "N/A"}
+                                </span>
+                              </td>
+                              <td>
+                                <div
+                                  className="treatment-desc-cell"
+                                  title={stripHtml(item.description)}
+                                >
+                                  {stripHtml(item.description) || "N/A"}
+                                </div>
+                              </td>
+                              <td>
+                                <BooleanStatusBadge
+                                  value={item.isActive}
+                                  variant="active"
                                 />
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                }
-              />
-            </Col>
-          </Row>
-        )}
+                              </td>
+                              <td>
+                                <BooleanStatusBadge
+                                  value={item.showLinkOnUI}
+                                  variant="visibility"
+                                />
+                              </td>
+                              <td>
+                                <BooleanStatusBadge
+                                  value={item.showOnNav}
+                                  variant="visibility"
+                                />
+                              </td>
+                              <td>
+                                <div className="d-flex align-items-center">
+                                  <FaPencilAlt
+                                    color="#7366ff"
+                                    onClick={() => handleEditTreatment(item)}
+                                    className="me-2 text-primary cursor-pointer"
+                                    title="Edit Treatment"
+                                  />
+                                  &nbsp;&nbsp;
+                                  <span className="text-muted">|</span>
+                                  &nbsp;&nbsp;
+                                  <FaTrashAlt
+                                    onClick={() => handleDeleteTreatment(item)}
+                                    className="text-danger cursor-pointer"
+                                    title="Delete Treatment"
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  }
+                />
+              </Col>
+            </Row>
+          )}
         </Container>
       ) : (
         <TreatmentForm

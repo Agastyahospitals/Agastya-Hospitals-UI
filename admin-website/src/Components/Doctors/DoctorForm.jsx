@@ -77,21 +77,13 @@ const normalizeExperienceItem = (item) => {
   if (item && typeof item === "object") {
     const isCurrent = Boolean(item.isCurrent);
     return {
-      ...(item.experienceID != null
-        ? { experienceID: item.experienceID }
-        : {}),
-      ...(item.displayOrder != null
-        ? { displayOrder: item.displayOrder }
-        : {}),
+      ...(item.experienceID != null ? { experienceID: item.experienceID } : {}),
+      ...(item.displayOrder != null ? { displayOrder: item.displayOrder } : {}),
       designation: item.designation || "",
       hospitalName: item.hospitalName || "",
       location: item.location || "",
       fromYear: item.fromYear != null ? String(item.fromYear) : "",
-      toYear: isCurrent
-        ? ""
-        : item.toYear != null
-          ? String(item.toYear)
-          : "",
+      toYear: isCurrent ? "" : item.toYear != null ? String(item.toYear) : "",
       isCurrent,
       image: item.image ?? null,
     };
@@ -120,9 +112,7 @@ const normalizeAwardItem = (item) => {
       ...(item.achievementID != null
         ? { achievementID: item.achievementID }
         : {}),
-      ...(item.displayOrder != null
-        ? { displayOrder: item.displayOrder }
-        : {}),
+      ...(item.displayOrder != null ? { displayOrder: item.displayOrder } : {}),
       title: item.title || "",
       description: item.description || "",
       organization: item.organization || "",
@@ -155,9 +145,7 @@ const normalizeResearchItem = (item) => {
       ...(item.publicationID != null
         ? { publicationID: item.publicationID }
         : {}),
-      ...(item.displayOrder != null
-        ? { displayOrder: item.displayOrder }
-        : {}),
+      ...(item.displayOrder != null ? { displayOrder: item.displayOrder } : {}),
       journal: item.journal || "",
       published: item.published || "",
       publicationLink: item.publicationLink || "",
@@ -185,12 +173,8 @@ const createEmptyMembershipItem = () => ({
 const normalizeMembershipItem = (item) => {
   if (item && typeof item === "object") {
     return {
-      ...(item.membershipID != null
-        ? { membershipID: item.membershipID }
-        : {}),
-      ...(item.displayOrder != null
-        ? { displayOrder: item.displayOrder }
-        : {}),
+      ...(item.membershipID != null ? { membershipID: item.membershipID } : {}),
+      ...(item.displayOrder != null ? { displayOrder: item.displayOrder } : {}),
       abbreviation: item.abbreviation || "",
       organizationName: item.organizationName || "",
     };
@@ -223,8 +207,7 @@ const normalizeFaqItem = (item) => {
       ...(item.faqID != null ? { faqID: item.faqID } : {}),
       question: item.question || "",
       answer: item.answer || "",
-      displayOrder:
-        item.displayOrder != null ? String(item.displayOrder) : "",
+      displayOrder: item.displayOrder != null ? String(item.displayOrder) : "",
       isActive: item.isActive !== undefined ? Boolean(item.isActive) : true,
     };
   }
@@ -279,7 +262,7 @@ const renderFileStatus = (fileValue, onRemove) => {
 const currentYear = new Date().getFullYear();
 const YEAR_OPTIONS = Array.from(
   { length: currentYear - 1960 + 1 },
-  (_, index) => String(currentYear - index)
+  (_, index) => String(currentYear - index),
 );
 
 const RepeatableSection = ({ title, count, addLabel, onAdd, children }) => (
@@ -514,7 +497,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const treatmentOptions = treatments
     .filter(
       (treatment) =>
-        treatment?.treatmentID !== undefined && treatment?.treatmentID !== null
+        treatment?.treatmentID !== undefined && treatment?.treatmentID !== null,
     )
     .map((treatment) => ({
       value: Number(treatment.treatmentID),
@@ -522,7 +505,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     }));
 
   const selectedTreatments = treatmentOptions.filter((option) =>
-    (formState.treatmentIDs || []).includes(option.value)
+    (formState.treatmentIDs || []).includes(option.value),
   );
 
   // Fetch departments, specialities, and treatments data
@@ -530,18 +513,19 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     try {
       setIsLoadingData(true);
       setDataError(null);
-      const [departmentsData, specialitiesData, treatmentsData] = await Promise.all([
-        fetchDepartments(),
-        fetchSpecialities(),
-        fetchTreatmentList(),
-      ]);
+      const [departmentsData, specialitiesData, treatmentsData] =
+        await Promise.all([
+          fetchDepartments(),
+          fetchSpecialities(),
+          fetchTreatmentList(),
+        ]);
       setDepartments(departmentsData);
       setSpecialities(specialitiesData);
       setTreatments(treatmentsData);
     } catch (error) {
       console.error("Error fetching data:", error);
       setDataError(
-        "Failed to load departments, specialities, or treatments. Please refresh the page."
+        "Failed to load departments, specialities, or treatments. Please refresh the page.",
       );
     } finally {
       setIsLoadingData(false);
@@ -564,7 +548,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
           if (initialData.speciality.length > 0) {
             const specialityId = initialData.speciality[0];
             const foundSpeciality = specialities.find(
-              (spec) => spec.specialityID === specialityId
+              (spec) => spec.specialityID === specialityId,
             );
             if (foundSpeciality) {
               mappedSpeciality = foundSpeciality.specialityName;
@@ -581,16 +565,16 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
 
       const normalizedEducation = normalizeEducationList(initialData.education);
       const normalizedExperience = normalizeExperienceList(
-        initialData.experienceDescription ?? initialData.experience
+        initialData.experienceDescription ?? initialData.experience,
       );
       const normalizedAwards = normalizeAwardList(
-        initialData.awardsAndAchievements
+        initialData.awardsAndAchievements,
       );
       const normalizedResearch = normalizeResearchList(
-        initialData.researchAndPublications
+        initialData.researchAndPublications,
       );
       const normalizedMemberships = normalizeMembershipList(
-        initialData.professionalMemberships
+        initialData.professionalMemberships,
       );
       const normalizedFaqs = normalizeFaqList(initialData.faqs);
 
@@ -604,8 +588,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         speciality: mappedSpeciality,
         treatmentIDs: Array.isArray(initialData.treatmentIDs)
           ? initialData.treatmentIDs
-            .map(Number)
-            .filter((id) => Number.isInteger(id) && id > 0)
+              .map(Number)
+              .filter((id) => Number.isInteger(id) && id > 0)
           : [],
         // Handle array fields properly
         education: normalizedEducation,
@@ -614,33 +598,47 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         researchAndPublications: normalizedResearch,
         professionalMemberships: normalizedMemberships,
         faqs: normalizedFaqs,
-        qualification: initialData.qualification && initialData.qualification.length > 0 ? initialData.qualification : [""],
-        opTimings: initialData.opTimings && initialData.opTimings.length > 0 ? initialData.opTimings : [""],
-        languagesKnown: initialData.languagesKnown && initialData.languagesKnown.length > 0 ? initialData.languagesKnown : [""],
-        servicesOffered: initialData.servicesOffered && initialData.servicesOffered.length > 0 ? initialData.servicesOffered : [""],
+        qualification:
+          initialData.qualification && initialData.qualification.length > 0
+            ? initialData.qualification
+            : [""],
+        opTimings:
+          initialData.opTimings && initialData.opTimings.length > 0
+            ? initialData.opTimings
+            : [""],
+        languagesKnown:
+          initialData.languagesKnown && initialData.languagesKnown.length > 0
+            ? initialData.languagesKnown
+            : [""],
+        servicesOffered:
+          initialData.servicesOffered && initialData.servicesOffered.length > 0
+            ? initialData.servicesOffered
+            : [""],
         about: initialData.about || "NA",
         // Map departmentID if it exists
         departmentID: initialData.departmentID || "",
       });
       setEducationKeys(
-        normalizedEducation.map(() => `edu-${nextEducationKeyRef.current++}`)
+        normalizedEducation.map(() => `edu-${nextEducationKeyRef.current++}`),
       );
       setEducationFileResetKeys({});
       setExperienceKeys(
-        normalizedExperience.map(() => `exp-${nextExperienceKeyRef.current++}`)
+        normalizedExperience.map(() => `exp-${nextExperienceKeyRef.current++}`),
       );
       setExperienceFileResetKeys({});
       setAwardKeys(
-        normalizedAwards.map(() => `award-${nextAwardKeyRef.current++}`)
+        normalizedAwards.map(() => `award-${nextAwardKeyRef.current++}`),
       );
       setResearchKeys(
-        normalizedResearch.map(() => `research-${nextResearchKeyRef.current++}`)
+        normalizedResearch.map(
+          () => `research-${nextResearchKeyRef.current++}`,
+        ),
       );
       setResearchFileResetKeys({});
       setMembershipKeys(
         normalizedMemberships.map(
-          () => `membership-${nextMembershipKeyRef.current++}`
-        )
+          () => `membership-${nextMembershipKeyRef.current++}`,
+        ),
       );
       setFaqKeys(normalizedFaqs.map(() => `faq-${nextFaqKeyRef.current++}`));
     }
@@ -781,7 +779,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     createItem,
     setKeys,
     nextKeyRef,
-    prefix
+    prefix,
   ) => {
     setFormState((prev) => ({
       ...prev,
@@ -818,7 +816,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       createEmptyEducationItem,
       setEducationKeys,
       nextEducationKeyRef,
-      "edu"
+      "edu",
     );
 
   const removeEducationField = (index) =>
@@ -865,7 +863,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       createEmptyExperienceItem,
       setExperienceKeys,
       nextExperienceKeyRef,
-      "exp"
+      "exp",
     );
 
   const removeExperienceField = (index) =>
@@ -897,7 +895,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       createEmptyAwardItem,
       setAwardKeys,
       nextAwardKeyRef,
-      "award"
+      "award",
     );
 
   const removeAwardField = (index) =>
@@ -921,7 +919,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       createEmptyResearchItem,
       setResearchKeys,
       nextResearchKeyRef,
-      "research"
+      "research",
     );
 
   const removeResearchField = (index) =>
@@ -953,15 +951,11 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       createEmptyMembershipItem,
       setMembershipKeys,
       nextMembershipKeyRef,
-      "membership"
+      "membership",
     );
 
   const removeMembershipField = (index) =>
-    removeStructuredField(
-      "professionalMemberships",
-      index,
-      setMembershipKeys
-    );
+    removeStructuredField("professionalMemberships", index, setMembershipKeys);
 
   const validateFaqItem = (item) => {
     const normalized = normalizeFaqItem(item);
@@ -1097,7 +1091,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
     Object.keys(formState).forEach((key) => {
       if (key === "faqs") {
         newformErrors[key] = (formState.faqs || []).map((faq) =>
-          validateFaqItem(faq)
+          validateFaqItem(faq),
         );
       } else {
         newformErrors[key] = validateField(key, formState[key]);
@@ -1118,7 +1112,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
           ? trimmedName.replace(/^dr\.?\s*/i, "Dr ")
           : `Dr ${trimmedName}`;
         const formattedName = nameWithPrefix.replace(/\b\w/g, (c) =>
-          c.toUpperCase()
+          c.toUpperCase(),
         );
         const submitData = { ...formState };
 
@@ -1131,14 +1125,14 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         if (submitData.speciality) {
           // Find the speciality object that matches the selected speciality name
           const selectedSpeciality = specialities.find(
-            (spec) => spec.specialityName === submitData.speciality
+            (spec) => spec.specialityName === submitData.speciality,
           );
           if (selectedSpeciality) {
             // Always use array format for both create and update APIs
             submitData.speciality = [selectedSpeciality.specialityID];
             console.log(
               "Speciality formatted as array:",
-              submitData.speciality
+              submitData.speciality,
             );
           }
         }
@@ -1157,12 +1151,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         // Filter out empty array items
         if (submitData.languagesKnown) {
           submitData.languagesKnown = submitData.languagesKnown.filter(
-            (lang) => lang.trim() !== ""
+            (lang) => lang.trim() !== "",
           );
         }
         if (submitData.servicesOffered) {
           submitData.servicesOffered = submitData.servicesOffered.filter(
-            (service) => service.trim() !== ""
+            (service) => service.trim() !== "",
           );
         }
         if (submitData.education) {
@@ -1181,12 +1175,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 edu.educationType !== "" ||
                 edu.institution !== "" ||
                 edu.year !== "" ||
-                Boolean(edu.image)
+                Boolean(edu.image),
             );
         }
         if (submitData.qualification) {
           submitData.qualification = submitData.qualification.filter(
-            (edu) => edu.trim() !== ""
+            (edu) => edu.trim() !== "",
           );
         }
         if (submitData.experienceDescription) {
@@ -1203,8 +1197,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 hospitalName: normalized.hospitalName.trim(),
                 location: normalized.location.trim(),
                 fromYear: fromYear ? Number(fromYear) : null,
-                toYear:
-                  normalized.isCurrent || !toYear ? null : Number(toYear),
+                toYear: normalized.isCurrent || !toYear ? null : Number(toYear),
                 isCurrent: Boolean(normalized.isCurrent),
                 image: normalized.image || null,
               };
@@ -1216,7 +1209,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 exp.location !== "" ||
                 exp.fromYear !== null ||
                 exp.toYear !== null ||
-                exp.isCurrent
+                exp.isCurrent,
             )
             .map((exp, index) => ({
               ...exp,
@@ -1243,7 +1236,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 award.title !== "" ||
                 award.description !== "" ||
                 award.organization !== "" ||
-                award.year !== null
+                award.year !== null,
             )
             .map((award, index) => ({
               ...award,
@@ -1274,7 +1267,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                   research.publicationLink !== "" ||
                   research.description !== "" ||
                   research.showOnUI ||
-                  Boolean(research.image)
+                  Boolean(research.image),
               )
               .map((research, index) => ({
                 ...research,
@@ -1297,7 +1290,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
               .filter(
                 (membership) =>
                   membership.abbreviation !== "" ||
-                  membership.organizationName !== ""
+                  membership.organizationName !== "",
               )
               .map((membership, index) => ({
                 ...membership,
@@ -1327,7 +1320,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 answer: answerText ? normalized.answer.trim() : "",
                 displayOrder:
                   parsedDisplayOrder != null &&
-                    !Number.isNaN(parsedDisplayOrder)
+                  !Number.isNaN(parsedDisplayOrder)
                     ? parsedDisplayOrder
                     : null,
                 isActive: Boolean(normalized.isActive),
@@ -1339,7 +1332,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
             filteredFaqs.reduce(
               (maxId, faq) =>
                 faq.faqID != null && faq.faqID > maxId ? faq.faqID : maxId,
-              0
+              0,
             ) + 1;
 
           submitData.faqs = filteredFaqs.map((faq, index) => ({
@@ -1353,7 +1346,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
         }
         if (submitData.opTimings) {
           submitData.opTimings = submitData.opTimings.filter(
-            (timing) => timing.trim() !== ""
+            (timing) => timing.trim() !== "",
           );
         }
 
@@ -1475,7 +1468,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                           value={formState.countryCode}
                           onChange={handleChange}
                           style={{ maxWidth: "100px" }}
-                        // invalid={!!formErrors.countryCode}
+                          // invalid={!!formErrors.countryCode}
                         >
                           <option value="">Code</option>
                           {countryCodes.map((code) => (
@@ -1515,28 +1508,6 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                     </Col>
                   </Row>
                   <Row>
-                    <Col md="12" className="mb-3">
-                      <div className="d-flex align-items-center gap-2">
-                        <Input
-                          type="checkbox"
-                          id="doctorIsActive"
-                          name="isActive"
-                          checked={Boolean(formState.isActive)}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              isActive: e.target.checked,
-                            }))
-                          }
-                          className="checkbox_animated"
-                        />
-                        <Label check for="doctorIsActive" className="mb-0">
-                          Is Active
-                        </Label>
-                      </div>
-                    </Col>
-                  </Row>
-                  <Row>
                     <Col md="4 mb-3">
                       <Label className="form-label" for="medicalRegNumber">
                         Medical Reg. Number
@@ -1547,7 +1518,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         value={formState.medicalRegNumber}
                         onChange={handleChange}
                         placeholder="Enter medical reg. number"
-                      // invalid={!!formErrors.medicalRegNumber}
+                        // invalid={!!formErrors.medicalRegNumber}
                       />
                       {/* <ValidationAlert error={formErrors.medicalRegNumber} /> */}
                     </Col>
@@ -1589,7 +1560,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         value={formState.designation}
                         onChange={handleChange}
                         placeholder="Enter designation"
-                      // invalid={!!formErrors.designation}
+                        // invalid={!!formErrors.designation}
                       />
                       {/* <ValidationAlert error={formErrors.designation} /> */}
                     </Col>
@@ -1601,7 +1572,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         value={formState.about}
                         onChange={handleChange}
                         placeholder="Enter about doctor"
-                      // invalid={!!formErrors.about}
+                        // invalid={!!formErrors.about}
                       />
                       {/* <ValidationAlert error={formErrors.about} /> */}
                     </Col>
@@ -1646,7 +1617,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         value={formState.yearsOfExperience}
                         onChange={handleChange}
                         placeholder="Enter years of experience"
-                      // invalid={!!formErrors.yearsOfExperience}
+                        // invalid={!!formErrors.yearsOfExperience}
                       />
                       {/* <ValidationAlert error={formErrors.yearsOfExperience} /> */}
                     </Col>
@@ -1659,7 +1630,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         name="gender"
                         value={formState.gender}
                         onChange={handleChange}
-                      // invalid={!!formErrors.gender}
+                        // invalid={!!formErrors.gender}
                       >
                         <option value="">Select Gender</option>
                         <option value="Male">Male</option>
@@ -1678,9 +1649,35 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         value={formState.consultingLocation}
                         onChange={handleChange}
                         placeholder="Enter location"
-                      // invalid={!!formErrors.consultingLocation}
+                        // invalid={!!formErrors.consultingLocation}
                       />
                       {/* <ValidationAlert error={formErrors.consultingLocation} /> */}
+                    </Col>
+                    <Col md="4" className="mb-3 d-flex flex-column">
+                      <Label className="form-label d-none d-md-block">
+                        Status
+                      </Label>
+                      <div className="doctor-repeatable-checkbox-wrap">
+                        <input
+                          type="checkbox"
+                          className="doctor-repeatable-checkbox"
+                          id="doctorIsActive"
+                          name="isActive"
+                          checked={Boolean(formState.isActive)}
+                          onChange={(e) =>
+                            setFormState((prev) => ({
+                              ...prev,
+                              isActive: e.target.checked,
+                            }))
+                          }
+                        />
+                        <Label
+                          className="doctor-repeatable-checkbox-label"
+                          for="doctorIsActive"
+                        >
+                          Is Active
+                        </Label>
+                      </div>
                     </Col>
                     {renderInlineListField({
                       name: "languagesKnown",
@@ -1713,8 +1710,6 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         `Enter Qualification ${index + 1}`,
                       showInvalid: true,
                     })}
-
-
                   </Row>
                   <Row>
                     <Col md="12 mb-3">
@@ -1757,7 +1752,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleEducationChange(
                                         index,
                                         "educationType",
-                                        e.target.value
+                                        e.target.value,
                                       )
                                     }
                                   />
@@ -1780,7 +1775,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleEducationChange(
                                         index,
                                         "institution",
-                                        e.target.value
+                                        e.target.value,
                                       )
                                     }
                                   />
@@ -1804,7 +1799,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleEducationChange(
                                         index,
                                         "year",
-                                        e.target.value
+                                        e.target.value,
                                       )
                                     }
                                   />
@@ -1814,7 +1809,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                     className="doctor-repeatable-label"
                                     for={`educationImage${index}`}
                                   >
-                                    Certificate / Document
+                                    College/Institute Image
                                   </Label>
                                   <Input
                                     key={`educationImage-${rowKey}-${educationFileResetKeys[rowKey] || 0}`}
@@ -1827,12 +1822,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleEducationChange(
                                         index,
                                         "image",
-                                        e.target.files?.[0] || null
+                                        e.target.files?.[0] || null,
                                       )
                                     }
                                   />
                                   {renderFileStatus(eduItem.image, () =>
-                                    clearEducationFile(index, rowKey)
+                                    clearEducationFile(index, rowKey),
                                   )}
                                 </Col>
                               </Row>
@@ -1858,9 +1853,9 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                             const expItem = normalizeExperienceItem(field);
                             const toYearOptions = expItem.fromYear
                               ? YEAR_OPTIONS.filter(
-                                (year) =>
-                                  Number(year) >= Number(expItem.fromYear)
-                              )
+                                  (year) =>
+                                    Number(year) >= Number(expItem.fromYear),
+                                )
                               : YEAR_OPTIONS;
 
                             return (
@@ -1869,8 +1864,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                 itemLabel="Experience"
                                 index={index}
                                 canRemove={
-                                  (formState.experienceDescription || []).length >
-                                  1
+                                  (formState.experienceDescription || [])
+                                    .length > 1
                                 }
                                 onRemove={() => removeExperienceField(index)}
                                 removeTitle="Remove Experience"
@@ -1894,7 +1889,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "designation",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -1917,7 +1912,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "hospitalName",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -1940,12 +1935,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "location",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
                                   </Col>
-                                  <Col md="4" sm="6">
+                                  <Col md="3" sm="6">
                                     <Label
                                       className="doctor-repeatable-label"
                                       for={`experienceFromYear${index}`}
@@ -1962,7 +1957,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "fromYear",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     >
@@ -1974,7 +1969,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       ))}
                                     </Input>
                                   </Col>
-                                  <Col md="4" sm="6">
+                                  <Col md="3" sm="6">
                                     <Label
                                       className="doctor-repeatable-label"
                                       for={`experienceToYear${index}`}
@@ -1996,7 +1991,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "toYear",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     >
@@ -2012,38 +2007,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       ))}
                                     </Input>
                                   </Col>
-                                  <Col
-                                    md="4"
-                                    sm="12"
-                                    className="d-flex flex-column"
-                                  >
-                                    <Label className="doctor-repeatable-label d-none d-md-block">
-                                      &nbsp;
-                                    </Label>
-                                    <div className="doctor-repeatable-checkbox-wrap">
-                                      <input
-                                        type="checkbox"
-                                        className="doctor-repeatable-checkbox"
-                                        id={`experienceIsCurrent${index}`}
-                                        name={`experienceIsCurrent${index}`}
-                                        checked={Boolean(expItem.isCurrent)}
-                                        onChange={(e) =>
-                                          handleExperienceChange(
-                                            index,
-                                            "isCurrent",
-                                            e.target.checked
-                                          )
-                                        }
-                                      />
-                                      <Label
-                                        className="doctor-repeatable-checkbox-label"
-                                        for={`experienceIsCurrent${index}`}
-                                      >
-                                        Currently Working
-                                      </Label>
-                                    </div>
-                                  </Col>
-                                  <Col md="4" sm="12">
+                                  <Col md="3" sm="6">
                                     <Label
                                       className="doctor-repeatable-label"
                                       for={`experienceImage${index}`}
@@ -2061,18 +2025,49 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleExperienceChange(
                                           index,
                                           "image",
-                                          e.target.files?.[0] || null
+                                          e.target.files?.[0] || null,
                                         )
                                       }
                                     />
                                     {renderFileStatus(expItem.image, () =>
-                                      clearExperienceFile(index, rowKey)
+                                      clearExperienceFile(index, rowKey),
                                     )}
+                                  </Col>
+                                  <Col
+                                    md="3"
+                                    sm="6"
+                                    className="d-flex flex-column"
+                                  >
+                                    <Label className="doctor-repeatable-label d-none d-md-block">
+                                      &nbsp;
+                                    </Label>
+                                    <div className="doctor-repeatable-checkbox-wrap">
+                                      <input
+                                        type="checkbox"
+                                        className="doctor-repeatable-checkbox"
+                                        id={`experienceIsCurrent${index}`}
+                                        name={`experienceIsCurrent${index}`}
+                                        checked={Boolean(expItem.isCurrent)}
+                                        onChange={(e) =>
+                                          handleExperienceChange(
+                                            index,
+                                            "isCurrent",
+                                            e.target.checked,
+                                          )
+                                        }
+                                      />
+                                      <Label
+                                        className="doctor-repeatable-checkbox-label"
+                                        for={`experienceIsCurrent${index}`}
+                                      >
+                                        Currently Working
+                                      </Label>
+                                    </div>
                                   </Col>
                                 </Row>
                               </RepeatableItemCard>
                             );
-                          }
+                          },
                         )}
                       </RepeatableSection>
                     </Col>
@@ -2128,7 +2123,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleAwardChange(
                                           index,
                                           "title",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2151,7 +2146,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleAwardChange(
                                           index,
                                           "description",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2174,7 +2169,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleAwardChange(
                                           index,
                                           "organization",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2196,7 +2191,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleAwardChange(
                                           index,
                                           "year",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     >
@@ -2211,7 +2206,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                 </Row>
                               </RepeatableItemCard>
                             );
-                          }
+                          },
                         )}
                       </RepeatableSection>
                     </Col>
@@ -2261,7 +2256,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleMembershipChange(
                                           index,
                                           "abbreviation",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2286,7 +2281,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleMembershipChange(
                                           index,
                                           "organizationName",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2294,7 +2289,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                 </Row>
                               </RepeatableItemCard>
                             );
-                          }
+                          },
                         )}
                       </RepeatableSection>
                     </Col>
@@ -2343,7 +2338,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleResearchChange(
                                           index,
                                           "description",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2366,7 +2361,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleResearchChange(
                                           index,
                                           "journal",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2389,7 +2384,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleResearchChange(
                                           index,
                                           "published",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2412,7 +2407,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleResearchChange(
                                           index,
                                           "publicationLink",
-                                          e.target.value
+                                          e.target.value,
                                         )
                                       }
                                     />
@@ -2436,12 +2431,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleResearchChange(
                                           index,
                                           "image",
-                                          e.target.files?.[0] || null
+                                          e.target.files?.[0] || null,
                                         )
                                       }
                                     />
                                     {renderFileStatus(researchItem.image, () =>
-                                      clearResearchFile(index, rowKey)
+                                      clearResearchFile(index, rowKey),
                                     )}
                                   </Col>
                                   <Col
@@ -2463,7 +2458,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                           handleResearchChange(
                                             index,
                                             "showOnUI",
-                                            e.target.checked
+                                            e.target.checked,
                                           )
                                         }
                                       />
@@ -2478,7 +2473,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                 </Row>
                               </RepeatableItemCard>
                             );
-                          }
+                          },
                         )}
                       </RepeatableSection>
                     </Col>
@@ -2540,8 +2535,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                           const faqItem = normalizeFaqItem(field);
                           const faqError = formErrors.faqs?.[index] || "";
                           const isQuestionInvalid =
-                            Boolean(faqError) &&
-                            faqItem.question.trim() === "";
+                            Boolean(faqError) && faqItem.question.trim() === "";
                           const isAnswerInvalid =
                             Boolean(faqError) &&
                             stripHtml(faqItem.answer) === "";
@@ -2579,7 +2573,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleFaqChange(
                                         index,
                                         "question",
-                                        e.target.value
+                                        e.target.value,
                                       )
                                     }
                                   />
@@ -2604,7 +2598,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                       handleFaqChange(
                                         index,
                                         "displayOrder",
-                                        e.target.value
+                                        e.target.value,
                                       )
                                     }
                                   />
@@ -2628,7 +2622,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         handleFaqChange(
                                           index,
                                           "isActive",
-                                          e.target.checked
+                                          e.target.checked,
                                         )
                                       }
                                     />
@@ -2648,8 +2642,9 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                     Answer
                                   </Label>
                                   <div
-                                    className={`doctor-faq-editor ${isAnswerInvalid ? "is-invalid" : ""
-                                      }`}
+                                    className={`doctor-faq-editor ${
+                                      isAnswerInvalid ? "is-invalid" : ""
+                                    }`}
                                   >
                                     <HTMLTextEditor
                                       name={`faqAnswer${index}`}
@@ -2688,12 +2683,12 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         id="profilePicture"
                         onChange={handleChange}
                         placeholder="Enter profile photo"
-                      // invalid={!!formErrors.profilePicture}
+                        // invalid={!!formErrors.profilePicture}
                       />
                       {/* <ValidationAlert error={formErrors.profilePicture} /> */}
                     </Col>
                     {formState.profilePicture && (
-                      <Col md="4 mb-3">
+                      <Col md="6 mb-3">
                         <Card className="shadow-lg p-4">
                           <Label className="form-label" for="profilePicture">
                             <h6>Preview</h6>
@@ -2704,8 +2699,8 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                 src={
                                   formState.profilePicture instanceof File
                                     ? URL.createObjectURL(
-                                      formState.profilePicture
-                                    )
+                                        formState.profilePicture,
+                                      )
                                     : formState.profilePicture // already a URL string
                                 }
                                 alt="Profile Preview"
