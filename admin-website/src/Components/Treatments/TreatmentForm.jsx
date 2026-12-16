@@ -36,6 +36,7 @@ const initialFormState = {
   image: "",
   isActive: true,
   showLinkOnUI: true,
+  showOnNav: false,
 };
 
 const TreatmentForm = ({
@@ -67,6 +68,7 @@ const TreatmentForm = ({
           initialData.showLinkOnUI !== undefined
             ? Boolean(initialData.showLinkOnUI)
             : true,
+        showOnNav: Boolean(initialData.showOnNav),
       });
       setSlugManuallyEdited(Boolean(initialData.slug));
       setFormErrors({});
@@ -198,6 +200,7 @@ const TreatmentForm = ({
         image: formState.image || "",
         isActive: Boolean(formState.isActive),
         showLinkOnUI: Boolean(formState.showLinkOnUI),
+        showOnNav: Boolean(formState.showOnNav),
       };
 
       if (isEditMode && initialData?.treatmentID !== undefined) {
@@ -365,7 +368,21 @@ const TreatmentForm = ({
                           className="checkbox_animated"
                         />
                         <Label check for="showLinkOnUI" className="fw-medium">
-                          Show In Menu and Enable Redirection
+                          Enable Redirection
+                        </Label>
+                      </FormGroup>
+
+                      <FormGroup check className="mb-0">
+                        <Input
+                          type="checkbox"
+                          id="showOnNav"
+                          name="showOnNav"
+                          checked={formState.showOnNav}
+                          onChange={handleCheckboxChange}
+                          className="checkbox_animated"
+                        />
+                        <Label check for="showOnNav" className="fw-medium">
+                          Show on Navigation
                         </Label>
                       </FormGroup>
                     </div>

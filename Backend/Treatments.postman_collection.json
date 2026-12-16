@@ -63,7 +63,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"treatmentID\": 1,\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true\n}"
+          "raw": "{\n  \"treatmentID\": 1,\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true,\n  \"showOnNav\": false\n}"
         },
         "url": {
           "raw": "http://localhost:3000/api/treatments",
@@ -86,7 +86,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "[\n  {\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true\n  }\n]"
+          "raw": "[\n  {\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true,\n    \"showOnNav\": false\n  }\n]"
         },
         "url": {
           "raw": "http://localhost:3000/api/treatments",
