@@ -452,6 +452,7 @@ const initialFormState = {
   profilePicture: null,
   countryCode: "+91",
   gender: "",
+  isActive: true,
   yearsOfExperience: "",
 };
 
@@ -593,6 +594,10 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       setFormState({
         ...initialFormState,
         ...initialData,
+        isActive:
+          initialData.isActive !== undefined
+            ? Boolean(initialData.isActive)
+            : true,
         speciality: mappedSpeciality,
         treatmentIDs: Array.isArray(initialData.treatmentIDs)
           ? initialData.treatmentIDs
@@ -1494,6 +1499,28 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                         />
                       </InputGroup>
                       <ValidationAlert error={formErrors.email} />
+                    </Col>
+                  </Row>
+                  <Row>
+                    <Col md="12" className="mb-3">
+                      <div className="d-flex align-items-center gap-2">
+                        <Input
+                          type="checkbox"
+                          id="doctorIsActive"
+                          name="isActive"
+                          checked={Boolean(formState.isActive)}
+                          onChange={(e) =>
+                            setFormState((prev) => ({
+                              ...prev,
+                              isActive: e.target.checked,
+                            }))
+                          }
+                          className="checkbox_animated"
+                        />
+                        <Label check for="doctorIsActive" className="mb-0">
+                          Is Active
+                        </Label>
+                      </div>
                     </Col>
                   </Row>
                   <Row>

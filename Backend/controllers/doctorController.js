@@ -81,6 +81,14 @@ const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
   const errors = [];
   let normalizedDoc = { ...doc };
 
+  if (Object.prototype.hasOwnProperty.call(doc, "isActive")) {
+    if (normalizedDoc.isActive === "true") normalizedDoc.isActive = true;
+    else if (normalizedDoc.isActive === "false") normalizedDoc.isActive = false;
+    else if (typeof normalizedDoc.isActive !== "boolean") {
+      errors.push("isActive must be a boolean");
+    }
+  }
+
   // Required fields only for create
   if (!isUpdate) {
     if (!normalizedDoc.fullName) errors.push("fullName is required");
@@ -178,10 +186,12 @@ const buildDoctorFilter = (query) => {
 
   for (const key in query) {
     const value = query[key];
-    if (!value) continue;
+    if (value === undefined || value === null || value === "") continue;
 
     if (key === "doctorID") {
       filter[key] = Number(value);
+    } else if (key === "isActive") {
+      filter[key] = value === true || value === "true";
     } else if (regexMatchFields.includes(key)) {
       filter[key] = { $regex: `^${value}$`, $options: "i" };
     } else if (["speciality", "languagesKnown", "servicesOffered"].includes(key)) {

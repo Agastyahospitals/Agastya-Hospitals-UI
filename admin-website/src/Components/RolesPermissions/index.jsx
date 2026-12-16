@@ -5,9 +5,11 @@ import { Container, Row } from "reactstrap";
 import UserRolesForm from "./UserRolesForm";
 import TableComponent from "../Common/Component/TableComponent";
 import { USERS_API } from "../../api";
-import { fetchDataGet } from "../../api/Services";
-import { FaPencilAlt } from "react-icons/fa"; // Add this import
+import { deleteUser, fetchDataGet } from "../../api/Services";
+import { FaPencilAlt, FaTrashAlt } from "react-icons/fa";
 import TableSkeleton from "../Common/Component/TableSkeleton";
+import Swal from "sweetalert2";
+import { toasterConfig } from "../../utils";
 
 const RolesPermissions = () => {
   const [showUserRoleForm, setShowUserRoleForm] = useState(false);
@@ -55,6 +57,32 @@ const RolesPermissions = () => {
     handleCloseForm();
   };
 
+  const handleDelete = async (user) => {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: `Delete "${user.userName || user.fullName || "this user"}" and revoke their role access?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#fc4438",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: "Yes, delete it!",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const response = await deleteUser(user.userID);
+      toasterConfig("success", response.message || "User role deleted successfully");
+      await fetchUserRoles();
+    } catch (error) {
+      console.error("Error deleting user role:", error);
+      toasterConfig(
+        "danger",
+        error.response?.data?.message || "Failed to delete user role"
+      );
+    }
+  };
+
   return (
     <Fragment>
       {!showUserRoleForm ? (
@@ -99,7 +127,12 @@ const RolesPermissions = () => {
                                 <FaPencilAlt
                                   color="#7366ff"
                                   onClick={() => handleEdit(role)}
-                                  className="cursor-pointer"
+                                  className="cursor-pointer me-2"
+                                />
+                                <FaTrashAlt
+                                  onClick={() => handleDelete(role)}
+                                  className="text-danger cursor-pointer"
+                                  title="Delete user role"
                                 />
                               </td>
                             </tr>
