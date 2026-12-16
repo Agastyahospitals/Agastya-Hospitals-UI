@@ -10,7 +10,7 @@ const buildTreatmentFilter = query => {
 
     if (key === 'treatmentID') {
       filter[key] = Number(value);
-    } else if (key === 'isActive' || key === 'showLinkOnUI') {
+    } else if (key === 'isActive' || key === 'showLinkOnUI' || key === 'showOnNav') {
       filter[key] = value === 'true';
     } else {
       filter[key] = { $regex: value, $options: 'i' };

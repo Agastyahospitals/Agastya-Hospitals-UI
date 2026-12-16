@@ -7,7 +7,8 @@ const treatmentSchema = new mongoose.Schema({
   description: { type: String },
   image: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
-  showLinkOnUI: { type: Boolean, default: true }
+  showLinkOnUI: { type: Boolean, default: true },
+  showOnNav: { type: Boolean, default: false }
 }, {
   timestamps: true,
   versionKey: false
