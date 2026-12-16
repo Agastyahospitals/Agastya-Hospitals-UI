@@ -43,7 +43,7 @@ const doctorFilesMiddleware = (req, res, next) => {
   }
 
   // ---- Case 2/3: Multipart (with or without files) ----
-  const handler = upload.fields([{ name: "profilePicture", maxCount: 1 }]);
+  const handler = upload.any();
 
   handler(req, res, async (err) => {
     if (err) {
@@ -55,7 +55,28 @@ const doctorFilesMiddleware = (req, res, next) => {
     }
 
     try {
-      if (!req.files) req.files = {};
+      const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+      req.files = {};
+
+      for (const file of uploadedFiles) {
+        if (
+          file.fieldname !== "profilePicture" &&
+          !/^(education|experience|research)Image\d+$/.test(file.fieldname)
+        ) {
+          return res.status(400).json({
+            error: "File upload error",
+            details: `Unexpected file field: ${file.fieldname}`,
+          });
+        }
+        if (req.files[file.fieldname]) {
+          return res.status(400).json({
+            error: "File upload error",
+            details: `Only one file is allowed for ${file.fieldname}`,
+          });
+        }
+        if (!req.files[file.fieldname]) req.files[file.fieldname] = [];
+        req.files[file.fieldname].push(file);
+      }
 
       // Upload files to ImageKit
       for (const field in req.files) {

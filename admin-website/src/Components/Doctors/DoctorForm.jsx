@@ -70,6 +70,7 @@ const createEmptyExperienceItem = () => ({
   fromYear: "",
   toYear: "",
   isCurrent: false,
+  image: null,
 });
 
 const normalizeExperienceItem = (item) => {
@@ -92,6 +93,7 @@ const normalizeExperienceItem = (item) => {
           ? String(item.toYear)
           : "",
       isCurrent,
+      image: item.image ?? null,
     };
   }
   return createEmptyExperienceItem();
@@ -498,6 +500,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
   const [educationFileResetKeys, setEducationFileResetKeys] = useState({});
   const nextExperienceKeyRef = useRef(1);
   const [experienceKeys, setExperienceKeys] = useState(["exp-0"]);
+  const [experienceFileResetKeys, setExperienceFileResetKeys] = useState({});
   const nextAwardKeyRef = useRef(1);
   const [awardKeys, setAwardKeys] = useState(["award-0"]);
   const nextResearchKeyRef = useRef(1);
@@ -626,6 +629,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
       setExperienceKeys(
         normalizedExperience.map(() => `exp-${nextExperienceKeyRef.current++}`)
       );
+      setExperienceFileResetKeys({});
       setAwardKeys(
         normalizedAwards.map(() => `award-${nextAwardKeyRef.current++}`)
       );
@@ -866,6 +870,14 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
 
   const removeExperienceField = (index) =>
     removeStructuredField("experienceDescription", index, setExperienceKeys);
+
+  const clearExperienceFile = (index, rowKey) => {
+    handleExperienceChange(index, "image", null);
+    setExperienceFileResetKeys((prev) => ({
+      ...prev,
+      [rowKey]: (prev[rowKey] || 0) + 1,
+    }));
+  };
 
   const handleAwardChange = (index, fieldName, value) => {
     setFormState((prev) => {
@@ -1194,6 +1206,7 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                 toYear:
                   normalized.isCurrent || !toYear ? null : Number(toYear),
                 isCurrent: Boolean(normalized.isCurrent),
+                image: normalized.image || null,
               };
             })
             .filter(
@@ -2029,6 +2042,32 @@ const DoctorForm = ({ onClose, initialData = null, isEditMode = false }) => {
                                         Currently Working
                                       </Label>
                                     </div>
+                                  </Col>
+                                  <Col md="4" sm="12">
+                                    <Label
+                                      className="doctor-repeatable-label"
+                                      for={`experienceImage${index}`}
+                                    >
+                                      Image
+                                    </Label>
+                                    <Input
+                                      key={`experienceImage-${rowKey}-${experienceFileResetKeys[rowKey] || 0}`}
+                                      className="form-control"
+                                      type="file"
+                                      id={`experienceImage${index}`}
+                                      name={`experienceImage${index}`}
+                                      accept="image/*"
+                                      onChange={(e) =>
+                                        handleExperienceChange(
+                                          index,
+                                          "image",
+                                          e.target.files?.[0] || null
+                                        )
+                                      }
+                                    />
+                                    {renderFileStatus(expItem.image, () =>
+                                      clearExperienceFile(index, rowKey)
+                                    )}
                                   </Col>
                                 </Row>
                               </RepeatableItemCard>
