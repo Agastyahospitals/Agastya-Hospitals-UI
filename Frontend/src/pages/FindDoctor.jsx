@@ -153,7 +153,7 @@ const FindDoctor = () => {
           </div>
           <div className="row mt-3">
             {filteredDoctors.length != 0 ? (
-              filteredDoctors.map((doctor) => (
+              filteredDoctors.filter(x => x.isActive && x).map((doctor) => (
                 <div
                   key={doctor.ID}
                   className="col-lg-6 col-md-12 col-sm-12 col-xs-12"
