@@ -1753,14 +1753,6 @@ const DoctorProfile = () => {
                         }}
                       />
                     )}
-                    {hasExpertiseHtml && (
-                      <p
-                        className="text-justify f-14"
-                        dangerouslySetInnerHTML={{
-                          __html: doctorProfile.expertise,
-                        }}
-                      />
-                    )}
                   </div>
 
                   <button
