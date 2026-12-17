@@ -26,8 +26,19 @@ const AppointmentsTable = ({ appointments, flowType, title }) => {
   })();
 
 
-  const sortedAppointments = [...appointments].sort((a, b) => {
-    return a.appointmentID - b.appointmentID;
+  const sortedAppointments = [
+    ...(Array.isArray(appointments) ? appointments : []),
+  ].sort((a, b) => {
+    const aCreated = a?.createdAt ? new Date(a.createdAt).getTime() : NaN;
+    const bCreated = b?.createdAt ? new Date(b.createdAt).getTime() : NaN;
+    if (
+      Number.isFinite(aCreated) &&
+      Number.isFinite(bCreated) &&
+      bCreated !== aCreated
+    ) {
+      return bCreated - aCreated;
+    }
+    return (Number(b?.appointmentID) || 0) - (Number(a?.appointmentID) || 0);
   });
 
   // Filter appointments based on searchText and selectedStatuses
