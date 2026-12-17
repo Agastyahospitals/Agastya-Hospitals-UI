@@ -2632,7 +2632,7 @@ h1.main-title-center::after,
       rgba(238, 237, 255, 1));
   height: auto;
   width: 100%;
-  max-width: 360px;
+  /* max-width: 360px; */
   display: inline-block;
   /*   border:1px solid #333; */
   border-radius: 25px;
@@ -2670,7 +2670,10 @@ h1.main-title-center::after,
 
 .sidebar-section ul.sep {
   padding-bottom: 25px;
-  border-bottom: 1px solid #d4d4d4;
+  /* border-bottom: 1px solid #d4d4d4; */
+}
+.sidebar-section img {
+  margin-bottom: 10px;
 }
 
 .sidebar-section .directions-btn {
@@ -3702,6 +3705,10 @@ footer {
 
 .doctor-booking-select-wrap {
   position: relative;
+}
+
+.trophy svg {
+
 }
 
 .doctor-booking-select {
