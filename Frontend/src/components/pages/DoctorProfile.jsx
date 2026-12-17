@@ -11,7 +11,7 @@ import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
 import SEO from "../SEO";
-import { FaGraduationCap, FaHeart, FaPhoneAlt } from "react-icons/fa";
+import { FaHeart, FaPhoneAlt } from "react-icons/fa";
 import {
   FiArrowUpRight,
   FiChevronDown,
@@ -19,42 +19,92 @@ import {
   FiChevronRight,
   FiChevronUp,
   FiClock,
-  FiFileText,
   FiGlobe,
   FiUser,
 } from "react-icons/fi";
 import { BsCalendar3, BsCalendar2Check } from "react-icons/bs";
 
-const HospitalBuildingIcon = ({ size = 54 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      d="M14 14C14 11.7909 15.7909 10 18 10H38C40.2091 10 42 11.7909 42 14V54H14V14Z"
-      fill="#9D96A4"
-    />
-    <rect x="22" y="15" width="12" height="12" rx="2.5" fill="#FFFFFF" />
-    <path
-      d="M26.8 17.5H29.2V19.8H31.5V22.2H29.2V24.5H26.8V22.2H24.5V19.8H26.8V17.5Z"
-      fill="#D92652"
-    />
-    <rect x="21" y="45" width="5" height="9" rx="1" fill="#817A8A" />
-    <path
-      d="M28 34C28 32.3431 29.3431 31 31 31H47C48.6569 31 50 32.3431 50 34V54H28V34Z"
-      fill="#EABCE6"
-    />
-    <rect x="32" y="36" width="14" height="2.5" rx="1.25" fill="#F8E1F6" />
-    <rect x="32" y="42" width="8" height="3.5" rx="1" fill="#C44ED1" />
-    <rect x="42" y="42" width="4" height="3.5" rx="1" fill="#C44ED1" />
-    <rect x="36" y="49" width="6" height="5" rx="1" fill="#B941C7" />
-    <rect x="11" y="53" width="42" height="2.5" rx="1.25" fill="#7C7585" />
-  </svg>
-);
+const ExperienceThumbnail = ({ variant = 0 }) => {
+  const skyTop = variant % 2 === 0 ? "#CBE4FF" : "#D6ECFF";
+  const skyBottom = "#F4F8FF";
+  const gradId = `expSky-${variant % 2}`;
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className="w-full h-full block"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={skyTop} />
+          <stop offset="100%" stopColor={skyBottom} />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" fill={`url(#${gradId})`} />
+      <rect x="0" y="76" width="100" height="24" fill="#D4E3F3" />
+      <rect x="14" y="45" width="16" height="33" rx="2" fill="#DCE9F8" />
+      <rect x="70" y="45" width="16" height="33" rx="2" fill="#DCE9F8" />
+      <rect x="27" y="25" width="46" height="53" rx="3" fill="#FFFFFF" />
+      <rect x="25" y="22" width="50" height="5" rx="2" fill="#022B50" />
+      <circle cx="50" cy="36" r="7.5" fill="#FDECEF" />
+      <path
+        d="M48.6 31.8H51.4V34.6H54.2V37.4H51.4V40.2H48.6V37.4H45.8V34.6H48.6V31.8Z"
+        fill="#CD1E29"
+      />
+      <rect x="34" y="48" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="46" y="48" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="58" y="48" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="34" y="56" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="46" y="56" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="58" y="56" width="8" height="5" rx="1" fill="#9BC0E6" />
+      <rect x="18" y="52" width="6" height="4.5" rx="1" fill="#7CA8D6" />
+      <rect x="18" y="60" width="6" height="4.5" rx="1" fill="#7CA8D6" />
+      <rect x="76" y="52" width="6" height="4.5" rx="1" fill="#7CA8D6" />
+      <rect x="76" y="60" width="6" height="4.5" rx="1" fill="#7CA8D6" />
+      <rect x="43" y="65" width="14" height="13" rx="2" fill="#022B50" />
+      <circle cx="14" cy="74" r="7" fill="#5D9956" />
+      <circle cx="86" cy="74" r="7" fill="#5D9956" />
+    </svg>
+  );
+};
+
+const ExperienceCircleVisual = ({
+  image,
+  alt,
+  isCurrent,
+  variantIndex = 0,
+}) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [image]);
+
+  if (image && !imgError) {
+    return (
+      <img
+        src={image}
+        alt={alt || "Hospital experience"}
+        loading="lazy"
+        className="w-full h-full object-cover"
+        onError={() => setImgError(true)}
+      />
+    );
+  }
+
+  if (isCurrent) {
+    return (
+      <span className="text-[#022b50] text-[10.5px] font-extrabold tracking-wide leading-tight text-center uppercase px-2">
+        AGASTYA
+        <br />
+        HOSPITALS
+      </span>
+    );
+  }
+
+  return <ExperienceThumbnail variant={variantIndex} />;
+};
 
 const EducationThumbnail = ({ variant }) => {
   if (variant === "ug") {
@@ -977,12 +1027,6 @@ const DoctorProfile = () => {
 
   const experienceSteps = useMemo(() => {
     if (!useTimelineExperience) return [];
-    const icons = [
-      <FiFileText className="text-[#022b50] text-[28px]" />,
-      <FaGraduationCap className="text-[#3e3b4a] text-[30px]" />,
-      <HospitalBuildingIcon size={42} />,
-      <HospitalBuildingIcon size={42} />,
-    ];
 
     if (isStructuredExperience) {
       return structuredExperienceItems.map((item, idx) => {
@@ -1002,6 +1046,9 @@ const DoctorProfile = () => {
           : "";
         const toYear = isMeaningfulValue(item.toYear)
           ? String(item.toYear).trim()
+          : "";
+        const image = isMeaningfulValue(item.image)
+          ? String(item.image).trim()
           : "";
 
         let yearLabel = "";
@@ -1028,21 +1075,17 @@ const DoctorProfile = () => {
 
           return {
             key: item.experienceID ?? `exp-${idx}`,
-            title: designation,
+            title: designation || currentHospitalTitle,
             subtitle: currentSubtitle,
             year: yearLabel,
             circleSize,
-            content: (
-              <span className="text-[#022b50] text-[10.5px] font-extrabold tracking-wide leading-tight text-center uppercase px-2">
-                AGASTYA
-                <br />
-                HOSPITALS
-              </span>
-            ),
+            image,
+            alt: hospitalName || currentHospitalTitle,
+            isCurrent: true,
+            variantIndex: idx,
           };
         }
 
-        const prevCircleIdx = Math.min(idx, 2);
         const subtitle = designation
           ? [hospitalName, location].filter(Boolean).join(", ")
           : location;
@@ -1053,7 +1096,10 @@ const DoctorProfile = () => {
           subtitle,
           year: yearLabel,
           circleSize,
-          content: icons[prevCircleIdx],
+          image,
+          alt: [hospitalName, designation].filter(Boolean).join(" - "),
+          isCurrent: false,
+          variantIndex: idx,
         };
       });
     }
@@ -1064,7 +1110,10 @@ const DoctorProfile = () => {
       subtitle: "",
       year: "",
       circleSize: 80 + idx * 10,
-      content: icons[Math.min(idx, icons.length - 1)],
+      image: "",
+      alt: item,
+      isCurrent: false,
+      variantIndex: idx,
     }));
   }, [
     experienceListItems,
@@ -1074,9 +1123,7 @@ const DoctorProfile = () => {
   ]);
 
   const hasMoreExperience = experienceSteps.length > 4;
-  const maxExperienceIndex = hasMoreExperience
-    ? experienceSteps.length - 4
-    : 0;
+  const maxExperienceIndex = hasMoreExperience ? experienceSteps.length - 4 : 0;
 
   const visibleExperienceSteps = useMemo(() => {
     if (experienceSteps.length === 0) return [];
@@ -1792,109 +1839,120 @@ const DoctorProfile = () => {
                       </h2>
                     </div>
 
-                    {useTimelineExperience ? (() => {
-                      const maxCircleSize =
-                        experienceSteps.length > 0
-                          ? Math.max(...experienceSteps.map((s) => s.circleSize))
-                          : 80;
-                      const displaySteps = visibleExperienceSteps;
-                      return (
-                      <div className="flex items-center gap-3 md:gap-5">
-                        {hasMoreExperience && (
-                          <button
-                            type="button"
-                            onClick={handlePrevExperience}
-                            disabled={experienceIndex === 0}
-                            aria-label="Previous experience"
-                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
-                              experienceIndex === 0
-                                ? "bg-[#e7effc] text-white cursor-default"
-                                : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
-                            }`}
-                          >
-                            <FiChevronLeft className="text-[16px]" />
-                          </button>
-                        )}
-
-                        <div
-                          className={`flex-1 relative grid gap-y-8 gap-x-4 ${
-                            displaySteps.length === 1
-                              ? "grid-cols-1 max-w-xs mx-auto"
-                              : displaySteps.length === 2
-                                ? "grid-cols-2 md:grid-cols-2 max-w-2xl mx-auto"
-                                : displaySteps.length === 3
-                                  ? "grid-cols-2 md:grid-cols-3 max-w-4xl mx-auto"
-                                  : "grid-cols-2 md:grid-cols-4"
-                          }`}
-                        >
-                          {displaySteps.length > 1 && (
-                            <div
-                              style={{ top: `${maxCircleSize + 20}px` }}
-                              className={`hidden md:block absolute h-[1.5px] bg-gradient-to-r from-[#f7d8df] via-[#e28298] to-[#b52a4c] pointer-events-none z-0 ${
-                                displaySteps.length === 2
-                                  ? "left-[25%] right-[25%]"
-                                  : displaySteps.length === 3
-                                    ? "left-[16.67%] right-[16.67%]"
-                                    : "left-[12.5%] right-[12.5%]"
-                              }`}
-                              aria-hidden="true"
-                            />
-                          )}
-
-                          {displaySteps.map((step) => (
-                            <div
-                              key={step.key}
-                              className="flex flex-col items-center text-center"
-                            >
-                              <div
-                                style={{ height: `${maxCircleSize}px` }}
-                                className="flex items-end justify-center mb-3"
+                    {useTimelineExperience ? (
+                      (() => {
+                        const maxCircleSize =
+                          experienceSteps.length > 0
+                            ? Math.max(
+                                ...experienceSteps.map((s) => s.circleSize),
+                              )
+                            : 80;
+                        const displaySteps = visibleExperienceSteps;
+                        return (
+                          <div className="flex items-center gap-3 md:gap-5">
+                            {hasMoreExperience && (
+                              <button
+                                type="button"
+                                onClick={handlePrevExperience}
+                                disabled={experienceIndex === 0}
+                                aria-label="Previous experience"
+                                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                                  experienceIndex === 0
+                                    ? "bg-[#e7effc] text-white cursor-default"
+                                    : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                                }`}
                               >
-                                <div
-                                  style={{
-                                    width: `${step.circleSize}px`,
-                                    height: `${step.circleSize}px`,
-                                  }}
-                                  className="rounded-full bg-[#f4f8ff] border-[1.5px] border-[#022b50] flex items-center justify-center shadow-sm"
-                                >
-                                  {step.content}
-                                </div>
-                              </div>
-                              <h3 className="relative z-10 inline-block bg-white px-3 text-[13.5px] font-bold text-[#0c294a] leading-snug text-center m-0">
-                                {step.title}
-                              </h3>
-                              {step.subtitle && (
-                                <p className="mt-1 text-[12px] font-medium text-[#52657a] leading-snug text-center m-0">
-                                  {step.subtitle}
-                                </p>
-                              )}
-                              {step.year && (
-                                <span className="mt-2 inline-block rounded-full bg-[#f4f8ff] px-3.5 py-1 text-[11.5px] font-medium text-[#cd1e29] text-center">
-                                  {step.year}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                                <FiChevronLeft className="text-[16px]" />
+                              </button>
+                            )}
 
-                        {hasMoreExperience && (
-                          <button
-                            type="button"
-                            onClick={handleNextExperience}
-                            disabled={experienceIndex >= maxExperienceIndex}
-                            aria-label="Next experience"
-                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
-                              experienceIndex >= maxExperienceIndex
-                                ? "bg-[#e7effc] text-white cursor-default"
-                                : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
-                            }`}
-                          >
-                            <FiChevronRight className="text-[16px]" />
-                          </button>
-                        )}
-                      </div>
-                      );
-                    })() : (
+                            <div
+                              className={`flex-1 relative grid gap-y-8 gap-x-4 ${
+                                displaySteps.length === 1
+                                  ? "grid-cols-1 max-w-xs mx-auto"
+                                  : displaySteps.length === 2
+                                    ? "grid-cols-2 md:grid-cols-2 max-w-2xl mx-auto"
+                                    : displaySteps.length === 3
+                                      ? "grid-cols-2 md:grid-cols-3 max-w-4xl mx-auto"
+                                      : "grid-cols-2 md:grid-cols-4"
+                              }`}
+                            >
+                              {displaySteps.length > 1 && (
+                                <div
+                                  style={{ top: `${maxCircleSize + 20}px` }}
+                                  className={`hidden md:block absolute h-[1.5px] bg-gradient-to-r from-[#f7d8df] via-[#e28298] to-[#b52a4c] pointer-events-none z-0 ${
+                                    displaySteps.length === 2
+                                      ? "left-[25%] right-[25%]"
+                                      : displaySteps.length === 3
+                                        ? "left-[16.67%] right-[16.67%]"
+                                        : "left-[12.5%] right-[12.5%]"
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              )}
+
+                              {displaySteps.map((step) => (
+                                <div
+                                  key={step.key}
+                                  className="flex flex-col items-center text-center"
+                                >
+                                  <div
+                                    style={{ height: `${maxCircleSize}px` }}
+                                    className="flex items-end justify-center mb-3"
+                                  >
+                                    <div
+                                      style={{
+                                        width: `${step.circleSize}px`,
+                                        height: `${step.circleSize}px`,
+                                      }}
+                                      className={`rounded-full border-[1.5px] border-[#022b50] flex items-center justify-center shadow-sm overflow-hidden ${
+                                        step.image ? "bg-white" : "bg-[#f4f8ff]"
+                                      }`}
+                                    >
+                                      <ExperienceCircleVisual
+                                        image={step.image}
+                                        alt={step.alt}
+                                        isCurrent={step.isCurrent}
+                                        variantIndex={step.variantIndex}
+                                      />
+                                    </div>
+                                  </div>
+                                  <h3 className="relative z-10 inline-block bg-white px-3 text-[13.5px] font-bold text-[#0c294a] leading-snug text-center m-0">
+                                    {step.title}
+                                  </h3>
+                                  {step.subtitle && (
+                                    <p className="mt-1 text-[12px] font-medium text-[#52657a] leading-snug text-center m-0">
+                                      {step.subtitle}
+                                    </p>
+                                  )}
+                                  {step.year && (
+                                    <span className="mt-2 inline-block rounded-full bg-[#f4f8ff] px-3.5 py-1 text-[11.5px] font-medium text-[#cd1e29] text-center">
+                                      {step.year}
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+
+                            {hasMoreExperience && (
+                              <button
+                                type="button"
+                                onClick={handleNextExperience}
+                                disabled={experienceIndex >= maxExperienceIndex}
+                                aria-label="Next experience"
+                                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                                  experienceIndex >= maxExperienceIndex
+                                    ? "bg-[#e7effc] text-white cursor-default"
+                                    : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                                }`}
+                              >
+                                <FiChevronRight className="text-[16px]" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()
+                    ) : (
                       <div className="rounded-2xl bg-[#f7fafe] border border-[#ebf1f8] p-6 shadow-[0_4px_18px_rgba(12,41,74,0.03)] ql-snow">
                         <div
                           className="ql-editor text-[#374c63] text-[14px] leading-relaxed p-0"
