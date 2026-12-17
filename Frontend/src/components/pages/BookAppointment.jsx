@@ -550,7 +550,7 @@ const BookAppointment = () => {
       />
       <div className="container pb-8">
         <div className="row">
-          <div className="col-lg-8">
+          <div className="col-lg-12">
             <div className="booking-form-container">
               <h2 className="booking-form-title">
                 Book a Doctor’s Appointment
@@ -783,20 +783,26 @@ const BookAppointment = () => {
             </div>
           </div>
 
-          <div className="col-lg-4">
+          <div className="col-lg-12">
             <aside className="appointment-sidebar">
-              <div className="sidebar-section sep">
-                <h5 className="title">
-                  If you need any assistance in booking an appointment, please
-                  call our 24/7 Helpline Number
-                </h5>
-                <ul className="sep">
-                  <li>040 - 65 108 108</li>
-                  <li>+91 9459 108 108</li>
-                </ul>
-              </div>
+           <div className="row">
+                  <div className="col-lg-4">
+                    <div className="sidebar-section sep">
+                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525255/agastya/phone-call.png" width={"60px"} />
+                    <h5 className="title">
+                      If you need any assistance in booking an appointment, please
+                      call our 24/7 Helpline Number
+                    </h5>
+                    <ul className="sep">
+                      <li>040 - 65 108 108</li>
+                      <li>+91 9459 108 108</li>
+                    </ul>
+                  </div>
+                  </div>
 
-              <div className="sidebar-section">
+                  <div className="col-lg-4">
+                    <div className="sidebar-section">
+                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525257/agastya/map.png" width={"60px"} />
                 <h5 className="title">
                   Visit our hospital for a expert second opinion
                 </h5>
@@ -811,8 +817,11 @@ const BookAppointment = () => {
                   </li>
                 </ul>
               </div>
+                  </div>
 
-              <div className="sidebar-section">
+                  <div className="col-lg-4">
+                     <div className="sidebar-section">
+                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525256/agastya/ambulance.png" width={"60px"} />
                 <h5 className="title">
                   Book an ambulance in case of an emergency
                 </h5>
@@ -821,7 +830,10 @@ const BookAppointment = () => {
                   <li>+91 9459 108 108</li>
                 </ul>
               </div>
-            </aside>
+                  </div>
+
+           </div>
+           </aside> 
           </div>
         </div>
       </div>

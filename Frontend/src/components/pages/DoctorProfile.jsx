@@ -482,8 +482,8 @@ const extractAwardsList = (htmlString) => extractCleanList(htmlString);
 
 const TrophyIcon = () => (
   <svg
-    width="44"
-    height="44"
+    width="60"
+    height="60"
     viewBox="0 0 48 48"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
@@ -972,7 +972,7 @@ const DoctorProfile = () => {
         }
 
         const subtitle = edu.isStructured
-          ? [edu.institution, edu.year].filter(Boolean).join(" · ") ||
+          ? [edu.institution, edu.year].filter(Boolean).join("  ") ||
             edu.educationType
           : edu.text;
 
@@ -2023,9 +2023,9 @@ const DoctorProfile = () => {
                       {awardItems.map((award, idx) => (
                         <div
                           key={award.key ?? `${award.title}-${idx}`}
-                          className="flex items-start gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-4 py-4 h-full shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                          className="flex items-start gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-2 py-4 h-full shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
                         >
-                          <div className="pt-0.5 shrink-0">
+                          <div className="pt-0.5 trophy shrink-0">
                             <TrophyIcon />
                           </div>
                           <div className="min-w-0 flex-1">
