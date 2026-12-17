@@ -1,6 +1,7 @@
 const Speciality = require('../models/Specialities');
 const getNextSequence = require('../utils/getNextSequence');
 const Doctor = require('../models/Doctors');
+const triggerFrontendRebuild = require('../utils/triggerFrontendRebuild');
 
 // Utility: Build filter object from query params
 const buildSpecialityFilter = (query) => {
@@ -129,6 +130,7 @@ exports.addSpeciality = async (req, res) => {
 
       const doc = new Speciality(payload);
       const saved = await doc.save();
+      triggerFrontendRebuild('speciality created');
       return res.status(201).json(saved);
     } else {
       const insertedDocs = [];
@@ -151,6 +153,7 @@ exports.addSpeciality = async (req, res) => {
       if (!insertedDocs.length) {
         return res.status(400).json({ error: 'No valid entry with doctor array provided' });
       }
+      triggerFrontendRebuild('specialities bulk created');
       return res.status(201).json(insertedDocs);
     }
   } catch (err) {
@@ -194,6 +197,7 @@ exports.updateSpeciality = async (req, res) => {
     const result = await Speciality.updateMany(filter, { $set: updateData });
     if (result.modifiedCount === 0) return res.status(404).json({ message: 'No matching specialities found to update' });
     const updated = await Speciality.find(filter);
+    triggerFrontendRebuild('speciality updated');
     res.json({ message: 'Speciality(s) updated', updatedCount: result.modifiedCount, updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -226,6 +230,7 @@ exports.deleteSpecialities = async (req, res) => {
 
     const result = await Speciality.deleteMany(filter);
     if (result.deletedCount === 0) return res.status(404).json({ message: 'No specialities were deleted' });
+    triggerFrontendRebuild('speciality deleted');
 
     if ((req.query.specialityID) || (req.params.ids && req.params.ids.split(',').length === 1)) {
       res.json({ message: 'Speciality deleted', speciality: toDelete[0] });

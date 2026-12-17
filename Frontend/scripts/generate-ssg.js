@@ -8,9 +8,10 @@
  * Runs during `npm run build` after `vite build` and `vite build --ssr`.
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { createHtmlFromSsr, loadCompiledCss } from "./ssg-html.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = resolve(__dirname, "../dist");
@@ -24,86 +25,6 @@ async function fetchJSON(url, label) {
     throw new Error(`SSG API Error [${label}]: HTTP ${res.status} ${res.statusText} (${url})`);
   }
   return res.json();
-}
-
-function serializeStateForScript(state) {
-  return JSON.stringify(state)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
-}
-
-function stripDefaultSeoTags(html) {
-  return html
-    .replace(/<title>[\s\S]*?<\/title>/i, "")
-    .replace(/<meta\s+name=["']description["'][\s\S]*?\/>/gi, "")
-    .replace(/<meta\s+name=["']robots["'][\s\S]*?\/>/gi, "")
-    .replace(/<link\s+rel=["']canonical["'][\s\S]*?\/>/gi, "")
-    .replace(/<meta\s+property=["']og:[^"']+["'][\s\S]*?\/>/gi, "")
-    .replace(/<meta\s+name=["']twitter:[^"']+["'][\s\S]*?\/>/gi, "")
-    .replace(/<script\s+type=["']application\/ld\+json["'][\s\S]*?<\/script>/gi, "");
-}
-
-function createHtmlFromSsr(baseTemplate, { appHtml, helmet, clientState, compiledCss }) {
-  let html = stripDefaultSeoTags(baseTemplate);
-
-  const normalizeHelmetTags = (str) =>
-    (str || "").replace(
-      /<(meta|link)\s+data-rh="true"\s+([^>]*?)\s*\/?>/gi,
-      '<$1 $2 data-rh="true" />'
-    );
-  const cleanTitle = (helmet?.title?.toString() || "").replace(/<title\s+data-rh="true">/i, "<title>");
-  const helmetHead = [
-    cleanTitle,
-    normalizeHelmetTags(helmet?.meta?.toString()),
-    normalizeHelmetTags(helmet?.link?.toString()),
-    helmet?.script?.toString() || "",
-  ]
-    .filter(Boolean)
-    .join("\n  ");
-
-  // Inject Helmet SEO tags into <head> after viewport meta (or before </head>)
-  if (html.includes('<meta name="viewport"')) {
-    html = html.replace(
-      /(<meta\s+name=["']viewport["'][^>]*>)/i,
-      `$1\n  ${helmetHead}`
-    );
-  } else {
-    html = html.replace("</head>", `  ${helmetHead}\n</head>`);
-  }
-
-  // Inline compiled CSS so saved HTML / View Source works self-contained
-  if (compiledCss && !html.includes('id="inlined-app-styles"')) {
-    const safeCss = compiledCss.replace(/<\/style>/gi, "<\\/style>");
-    html = html.replace("</head>", `<style id="inlined-app-styles">\n${safeCss}\n</style>\n</head>`);
-  }
-
-  // Inject serialized Redux preloaded state before client module script
-  const stateScript = `<script>window.__PRELOADED_STATE__ = ${serializeStateForScript(clientState)};</script>`;
-  if (/<script\s+type="module"/i.test(html)) {
-    html = html.replace(/(<script\s+type="module")/i, `${stateScript}\n  $1`);
-  } else {
-    html = html.replace("</body>", `${stateScript}\n</body>`);
-  }
-
-  // Replace empty <div id="root"></div> with exact rendered React HTML
-  const rootMarker = '<div id="root"></div>';
-  const rootIdx = html.indexOf(rootMarker);
-  if (rootIdx !== -1) {
-    html =
-      html.slice(0, rootIdx) +
-      `<div id="root">${appHtml}</div>` +
-      html.slice(rootIdx + rootMarker.length);
-  } else {
-    html = html.replace(
-      /<div id="root">[\s\S]*?<\/div>(?=\s*<script|\s*<\/body>)/i,
-      `<div id="root">${appHtml}</div>`
-    );
-  }
-
-  return html;
 }
 
 function writeRouteHtml(route, html) {
@@ -139,17 +60,11 @@ export async function runSSG() {
   }
 
   const baseTemplate = readFileSync(indexPath, "utf-8");
+  writeFileSync(join(DIST_DIR, "_spa-shell.html"), baseTemplate, "utf-8");
   const { render } = await import(pathToFileURL(SSR_ENTRY_PATH).href);
 
   // Load compiled CSS to inline into each page
-  let compiledCss = "";
-  const assetsDir = join(DIST_DIR, "assets");
-  if (existsSync(assetsDir)) {
-    const cssFiles = readdirSync(assetsDir).filter((f) => f.endsWith(".css"));
-    for (const file of cssFiles) {
-      compiledCss += readFileSync(join(assetsDir, file), "utf-8") + "\n";
-    }
-  }
+  const compiledCss = loadCompiledCss(DIST_DIR);
   console.log(`  ✓ Loaded ${(compiledCss.length / 1024).toFixed(1)} KB of compiled CSS`);
 
   // Fetch all live API datasets in parallel (fail loudly if backend is unreachable)

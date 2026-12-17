@@ -1,5 +1,6 @@
 const HealthPackage = require('../models/HealthPackages');
 const getNextSequence = require('../utils/getNextSequence');
+const triggerFrontendRebuild = require('../utils/triggerFrontendRebuild');
 
 // Auto-calculate discountPrice (if not provided or if auto mode)
 function calculateDiscountPrice(pkg) {
@@ -142,6 +143,7 @@ exports.addHealthPackage = async (req, res) => {
 
       const pkg = new HealthPackage(payload);
       const saved = await pkg.save();
+      triggerFrontendRebuild('health package created');
       return res.status(201).json(saved);
     }
 
@@ -177,6 +179,7 @@ exports.addHealthPackage = async (req, res) => {
       toInsert.push(pack);
     }
     const inserted = await HealthPackage.insertMany(toInsert);
+    triggerFrontendRebuild('health packages bulk created');
     res.status(201).json(inserted);
 
   } catch (err) {
@@ -260,6 +263,7 @@ exports.updateHealthPackage = async (req, res) => {
     if (result.modifiedCount === 0)
       return res.status(404).json({ message: 'No matching packages found to update' });
     const updated = await HealthPackage.find(filter);
+    triggerFrontendRebuild('health package updated');
     res.json({ message: 'Package(s) updated', updatedCount: result.modifiedCount, updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -320,6 +324,7 @@ exports.deleteHealthPackages = async (req, res) => {
     const result = await HealthPackage.deleteMany(filter);
     if (result.deletedCount === 0)
       return res.status(404).json({ message: 'No health packages were deleted' });
+    triggerFrontendRebuild('health package deleted');
 
     // If single delete → return single object
     if (

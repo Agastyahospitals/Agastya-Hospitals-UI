@@ -1,5 +1,6 @@
 const Blog = require('../models/Blogs');
 const getNextSequence = require('../utils/getNextSequence');
+const triggerFrontendRebuild = require('../utils/triggerFrontendRebuild');
 
 // Safe file URL extraction (ImageKit or Multer)
 const getFileUrl = (fileArr) => {
@@ -119,6 +120,7 @@ exports.addBlog = async (req, res) => {
     }
 
     const saved = await new Blog(normalizedBlog).save();
+    triggerFrontendRebuild('blog created');
 
     res.status(201).json({ success: true, message: 'Blog created successfully', data: saved });
   } catch (error) {
@@ -169,6 +171,7 @@ exports.updateBlog = async (req, res) => {
     }
 
     const updatedBlog = await Blog.findOne(filter);
+    triggerFrontendRebuild('blog updated');
 
     res.json({ success: true, message: 'Blog updated successfully', data: updatedBlog });
   } catch (error) {
@@ -197,6 +200,7 @@ exports.deleteBlogs = async (req, res) => {
     }
 
     const result = await Blog.deleteMany(filter);
+    if (result.deletedCount > 0) triggerFrontendRebuild('blog deleted');
 
     res.json({
       success: true,

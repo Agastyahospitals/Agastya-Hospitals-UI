@@ -2,6 +2,7 @@ const Doctor = require("../models/Doctors");
 const Department = require("../models/Departments");
 const Speciality = require("../models/Specialities");
 const getNextSequence = require("../utils/getNextSequence");
+const triggerFrontendRebuild = require("../utils/triggerFrontendRebuild");
 
 // ---------------- Helper Functions ----------------
 
@@ -212,6 +213,7 @@ exports.addDoctor = async (req, res) => {
     const enriched = await Doctor.aggregate(
       doctorWithDepartmentAndSpecialitiesLookup({ doctorID: saved.doctorID })
     );
+    triggerFrontendRebuild("doctor created");
 
     res.status(201).json({ success: true, message: "Doctor created successfully", data: enriched[0] });
   } catch (error) {
@@ -258,6 +260,7 @@ exports.updateDoctor = async (req, res) => {
     }
 
     const updatedDoctors = await Doctor.aggregate(doctorWithDepartmentAndSpecialitiesLookup(filter));
+    triggerFrontendRebuild("doctor updated");
 
     res.json({ success: true, message: "Doctor updated successfully", data: updatedDoctors[0] });
   } catch (error) {
@@ -286,6 +289,7 @@ exports.deleteDoctors = async (req, res) => {
     }
 
     const result = await Doctor.deleteMany(filter);
+    if (result.deletedCount > 0) triggerFrontendRebuild("doctor deleted");
 
     res.json({
       success: true,
