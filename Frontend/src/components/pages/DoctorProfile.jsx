@@ -635,6 +635,12 @@ const DoctorProfile = () => {
   const publicationsScrollRef = useRef(null);
   const [canScrollPubUp, setCanScrollPubUp] = useState(false);
   const [canScrollPubDown, setCanScrollPubDown] = useState(false);
+  const dateScrollRef = useRef(null);
+  const slotScrollRef = useRef(null);
+  const [canScrollDateLeft, setCanScrollDateLeft] = useState(false);
+  const [canScrollDateRight, setCanScrollDateRight] = useState(false);
+  const [canScrollSlotLeft, setCanScrollSlotLeft] = useState(false);
+  const [canScrollSlotRight, setCanScrollSlotRight] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [doctorTreatments, setDoctorTreatments] = useState([]);
   const formattedName = fullName
@@ -1369,6 +1375,54 @@ const DoctorProfile = () => {
     });
   };
 
+  const updateDateScrollState = useCallback(() => {
+    const el = dateScrollRef.current;
+    if (!el) {
+      setCanScrollDateLeft(false);
+      setCanScrollDateRight(false);
+      return;
+    }
+    setCanScrollDateLeft(el.scrollLeft > 2);
+    setCanScrollDateRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  const updateSlotScrollState = useCallback(() => {
+    const el = slotScrollRef.current;
+    if (!el) {
+      setCanScrollSlotLeft(false);
+      setCanScrollSlotRight(false);
+      return;
+    }
+    setCanScrollSlotLeft(el.scrollLeft > 2);
+    setCanScrollSlotRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    updateDateScrollState();
+    window.addEventListener("resize", updateDateScrollState);
+    return () => window.removeEventListener("resize", updateDateScrollState);
+  }, [dateOptions, updateDateScrollState]);
+
+  useEffect(() => {
+    const el = slotScrollRef.current;
+    if (el) {
+      el.scrollLeft = 0;
+    }
+    updateSlotScrollState();
+    window.addEventListener("resize", updateSlotScrollState);
+    return () => window.removeEventListener("resize", updateSlotScrollState);
+  }, [availableSlots, isLoadingSlots, updateSlotScrollState]);
+
+  const scrollBookingCarousel = (ref, direction) => {
+    const el = ref.current;
+    if (!el) return;
+    const step = Math.max(160, Math.round(el.clientWidth * 0.8));
+    el.scrollBy({
+      left: direction === "right" ? step : -step,
+      behavior: "smooth",
+    });
+  };
+
   const treatmentItems = useMemo(() => {
     if (!Array.isArray(doctorTreatments) || doctorTreatments.length === 0) {
       return [];
@@ -1638,41 +1692,94 @@ const DoctorProfile = () => {
                 </div>
 
                 <div className="doctor-booking-field">
-                  <span className="doctor-booking-label">Select Date</span>
+                  <div className="doctor-booking-label-row">
+                    <span className="doctor-booking-label">Select Date</span>
+                    {(canScrollDateLeft || canScrollDateRight) && (
+                      <div className="doctor-booking-carousel-nav">
+                        <button
+                          type="button"
+                          className="doctor-booking-carousel-btn"
+                          onClick={() =>
+                            scrollBookingCarousel(dateScrollRef, "left")
+                          }
+                          disabled={!canScrollDateLeft}
+                          aria-label="Previous dates"
+                        >
+                          <FiChevronLeft />
+                        </button>
+                        <button
+                          type="button"
+                          className="doctor-booking-carousel-btn"
+                          onClick={() =>
+                            scrollBookingCarousel(dateScrollRef, "right")
+                          }
+                          disabled={!canScrollDateRight}
+                          aria-label="Next dates"
+                        >
+                          <FiChevronRight />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   <div
-                    className={
-                      dateOptions.length > 5
-                        ? "doctor-booking-slots-scroll"
-                        : undefined
-                    }
+                    ref={dateScrollRef}
+                    className="doctor-booking-carousel-track"
+                    onScroll={updateDateScrollState}
                   >
-                    <div className="doctor-booking-pills-grid">
-                      {dateOptions.map((item) => {
-                        const isActive = selectedDate === item.dateStr;
-                        return (
-                          <button
-                            key={item.dateStr}
-                            type="button"
-                            className={`doctor-booking-pill ${
-                              isActive ? "is-active" : ""
-                            }`}
-                            onClick={() => setSelectedDate(item.dateStr)}
-                          >
-                            <span className="doctor-booking-pill-top">
-                              {item.dayLabel}
-                            </span>
-                            <span className="doctor-booking-pill-bottom">
-                              {item.dateNum}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {dateOptions.map((item) => {
+                      const isActive = selectedDate === item.dateStr;
+                      return (
+                        <button
+                          key={item.dateStr}
+                          type="button"
+                          className={`doctor-booking-pill ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={() => setSelectedDate(item.dateStr)}
+                        >
+                          <span className="doctor-booking-pill-top">
+                            {item.dayLabel}
+                          </span>
+                          <span className="doctor-booking-pill-bottom">
+                            {item.dateNum}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="doctor-booking-field">
-                  <span className="doctor-booking-label">Available Slots</span>
+                  <div className="doctor-booking-label-row">
+                    <span className="doctor-booking-label">Available Slots</span>
+                    {!isLoadingSlots &&
+                      (canScrollSlotLeft || canScrollSlotRight) && (
+                        <div className="doctor-booking-carousel-nav">
+                          <button
+                            type="button"
+                            className="doctor-booking-carousel-btn"
+                            onClick={() =>
+                              scrollBookingCarousel(slotScrollRef, "left")
+                            }
+                            disabled={!canScrollSlotLeft}
+                            aria-label="Previous slots"
+                          >
+                            <FiChevronLeft />
+                          </button>
+                          <button
+                            type="button"
+                            className="doctor-booking-carousel-btn"
+                            onClick={() =>
+                              scrollBookingCarousel(slotScrollRef, "right")
+                            }
+                            disabled={!canScrollSlotRight}
+                            aria-label="Next slots"
+                          >
+                            <FiChevronRight />
+                          </button>
+                        </div>
+                      )}
+                  </div>
                   {isLoadingSlots ? (
                     <div className="doctor-booking-empty">
                       Checking available slots...
@@ -1682,32 +1789,34 @@ const DoctorProfile = () => {
                       No slots available for this date
                     </div>
                   ) : (
-                    <div className="doctor-booking-slots-scroll">
-                      <div className="doctor-booking-pills-grid">
-                        {availableSlots.map((slot) => {
-                          const formatted = formatSlotDisplay(slot);
-                          const isActive = selectedSlot === slot;
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              className={`doctor-booking-pill is-slot ${
-                                isActive ? "is-active" : ""
-                              }`}
-                              onClick={() => setSelectedSlot(slot)}
-                            >
-                              <span className="doctor-booking-pill-top">
-                                {formatted.time}
+                    <div
+                      ref={slotScrollRef}
+                      className="doctor-booking-carousel-track"
+                      onScroll={updateSlotScrollState}
+                    >
+                      {availableSlots.map((slot) => {
+                        const formatted = formatSlotDisplay(slot);
+                        const isActive = selectedSlot === slot;
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            className={`doctor-booking-pill is-slot ${
+                              isActive ? "is-active" : ""
+                            }`}
+                            onClick={() => setSelectedSlot(slot)}
+                          >
+                            <span className="doctor-booking-pill-top">
+                              {formatted.time}
+                            </span>
+                            {formatted.period && (
+                              <span className="doctor-booking-pill-bottom">
+                                {formatted.period}
                               </span>
-                              {formatted.period && (
-                                <span className="doctor-booking-pill-bottom">
-                                  {formatted.period}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
