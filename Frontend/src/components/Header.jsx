@@ -100,7 +100,7 @@ const Header = () => {
     { path: "/", label: "Home" },
     { path: "/about", label: "About Us" },
     { path: "/specialties", label: "Specialties" },
-    { path: "/treatments", label: "Treatments" },
+    // { path: "/treatments", label: "Treatments" },
     { path: "/find-doctor", label: "Find a Doctor" },
     { path: "/international-patient", label: "International Patient" },
     { path: "/blog", label: "Blog" },
