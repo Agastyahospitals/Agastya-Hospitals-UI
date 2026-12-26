@@ -3,6 +3,7 @@ import doctorReducer from "./slices/doctorsSlice";
 import blogReducer from "./slices/blogSlice";
 import healthPackagesReducer from "./slices/healthPackages";
 import specialtyReducer from "./slices/specialtySlice";
+import treatmentReducer from "./slices/treatmentSlice";
 import breadcrumbReducer from "./slices/breadcrumbSlice";
 
 export function createAppStore(preloadedState) {
@@ -12,6 +13,7 @@ export function createAppStore(preloadedState) {
       blogs: blogReducer,
       healthPackages: healthPackagesReducer,
       specialties: specialtyReducer,
+      treatments: treatmentReducer,
       breadcrumb: breadcrumbReducer,
     },
     preloadedState,

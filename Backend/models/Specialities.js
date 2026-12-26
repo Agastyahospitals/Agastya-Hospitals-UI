@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-
+const faqSubdocumentSchema = require('./FAQSubdocument');
 
 const specialitySchema = new mongoose.Schema({
   specialityID: { type: Number, required: true, unique: true },
@@ -10,6 +10,7 @@ const specialitySchema = new mongoose.Schema({
   doctor: [{ type: Number }],  // single doctorID
   shortDescription: { type: String },
   pageDescription: { type: String },
+  faqs: { type: [faqSubdocumentSchema], default: [] },
   seoMetaData: { type: String, default: function() { return this.specialityName; } },                // keywords, meta, etc.
   urlSlug: { type: String},
   isNavigationDisplay: { type: Boolean, default: false },

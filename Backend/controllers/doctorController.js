@@ -3,6 +3,7 @@ const Department = require("../models/Departments");
 const Speciality = require("../models/Specialities");
 const getNextSequence = require("../utils/getNextSequence");
 const triggerFrontendRebuild = require("../utils/triggerFrontendRebuild");
+const normalizeFaqs = require("../utils/normalizeFaqs");
 
 // ---------------- Helper Functions ----------------
 
@@ -29,10 +30,88 @@ const normalizeArray = (value) => {
   return [];
 };
 
+const normalizeTreatmentIDs = (value, errors) => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) && typeof value !== "string") {
+    errors.push("treatmentIDs must be an array or a JSON/CSV string");
+    return [];
+  }
+
+  const ids = normalizeArray(value);
+  const normalizedIDs = [];
+  for (const id of ids) {
+    const numericID = Number(id);
+    if (!Number.isInteger(numericID) || numericID <= 0) {
+      errors.push("treatmentIDs must contain positive integer IDs");
+      continue;
+    }
+    if (!normalizedIDs.includes(numericID)) normalizedIDs.push(numericID);
+  }
+  return normalizedIDs;
+};
+
+const normalizeStructuredArray = (value, fieldName, errors) => {
+  if (Array.isArray(value)) {
+    if (value.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+      return value;
+    }
+    errors.push(`${fieldName} must contain only objects`);
+    return [];
+  }
+  if (value === undefined || value === null || value === "") return [];
+  if (typeof value !== "string") {
+    errors.push(`${fieldName} must be an array of objects`);
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+      return parsed;
+    }
+  } catch (_) {
+    // Report malformed structured form-data as a validation error below.
+  }
+
+  errors.push(`${fieldName} must be a JSON array of objects`);
+  return [];
+};
+
+const applyStructuredImageUploads = (doc, files, errors) => {
+  const structuredFields = {
+    education: "education",
+    experience: "experienceDescription",
+    research: "researchAndPublications",
+  };
+
+  for (const [fileField, uploadedFiles] of Object.entries(files || {})) {
+    const match = /^(education|experience|research)Image(\d+)$/.exec(fileField);
+    if (!match) continue;
+
+    const [, type, indexValue] = match;
+    const field = structuredFields[type];
+    const index = Number(indexValue);
+    if (!Array.isArray(doc[field]) || !doc[field][index]) {
+      errors.push(`${fileField} does not match an item in ${field}`);
+      continue;
+    }
+
+    doc[field][index].image = getFileUrl(uploadedFiles);
+  }
+};
+
 // Validate and normalize doctor input
 const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
   const errors = [];
   let normalizedDoc = { ...doc };
+
+  if (Object.prototype.hasOwnProperty.call(doc, "isActive")) {
+    if (normalizedDoc.isActive === "true") normalizedDoc.isActive = true;
+    else if (normalizedDoc.isActive === "false") normalizedDoc.isActive = false;
+    else if (typeof normalizedDoc.isActive !== "boolean") {
+      errors.push("isActive must be a boolean");
+    }
+  }
 
   // Required fields only for create
   if (!isUpdate) {
@@ -44,13 +123,56 @@ const validateAndNormalizeDoctor = async (doc, isUpdate = false) => {
     if (!normalizedDoc.departmentID) errors.push("departmentID is required");
   }
 
-  // Normalize array fields
-  normalizedDoc.languagesKnown = normalizeArray(doc.languagesKnown);
-  normalizedDoc.servicesOffered = normalizeArray(doc.servicesOffered);
-  normalizedDoc.education = normalizeArray(doc.education);
-  normalizedDoc.qualification = normalizeArray(doc.qualification);
-  normalizedDoc.opTimings = normalizeArray(doc.opTimings);
-  normalizedDoc.speciality = normalizeArray(doc.speciality);
+  // Normalize array fields supplied by the request; partial updates leave other fields unchanged.
+  const stringArrayFields = [
+    "languagesKnown",
+    "servicesOffered",
+    "qualification",
+    "opTimings",
+    "speciality",
+  ];
+  for (const field of stringArrayFields) {
+    if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
+      normalizedDoc[field] = normalizeArray(doc[field]);
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(doc, "treatmentIDs")) {
+    normalizedDoc.treatmentIDs = normalizeTreatmentIDs(doc.treatmentIDs, errors);
+  } else if (!isUpdate) {
+    normalizedDoc.treatmentIDs = [];
+  }
+
+  const structuredArrayFields = [
+    "education",
+    "experienceDescription",
+    "awardsAndAchievements",
+    "professionalMemberships",
+    "researchAndPublications",
+  ];
+  for (const field of structuredArrayFields) {
+    if (Object.prototype.hasOwnProperty.call(doc, field) || !isUpdate) {
+      normalizedDoc[field] = normalizeStructuredArray(doc[field], field, errors);
+    }
+  }
+
+  for (const field of [
+    "education",
+    "experienceDescription",
+    "researchAndPublications",
+  ]) {
+    for (const [index, item] of (normalizedDoc[field] || []).entries()) {
+      if (item.image != null && typeof item.image !== "string") {
+        errors.push(`${field}[${index}].image must be a URL string`);
+      }
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(doc, "faqs")) {
+    const normalizedFaqs = normalizeFaqs(doc.faqs);
+    normalizedDoc.faqs = normalizedFaqs.faqs;
+    errors.push(...normalizedFaqs.errors);
+  }
 
   // Validate email
   if (
@@ -100,10 +222,12 @@ const buildDoctorFilter = (query) => {
 
   for (const key in query) {
     const value = query[key];
-    if (!value) continue;
+    if (value === undefined || value === null || value === "") continue;
 
     if (key === "doctorID") {
       filter[key] = Number(value);
+    } else if (key === "isActive") {
+      filter[key] = value === true || value === "true";
     } else if (regexMatchFields.includes(key)) {
       filter[key] = { $regex: `^${value}$`, $options: "i" };
     } else if (["speciality", "languagesKnown", "servicesOffered"].includes(key)) {
@@ -156,6 +280,7 @@ const doctorWithDepartmentAndSpecialitiesLookup = (match = {}) => [
           [],
         ],
       },
+      faqs: { $ifNull: ["$faqs", []] },
     },
   },
   { $project: { departmentData: 0, specialityDetails: 0 } },
@@ -192,6 +317,7 @@ exports.addDoctor = async (req, res) => {
     }
 
     const { normalizedDoc, errors } = await validateAndNormalizeDoctor(payload);
+    applyStructuredImageUploads(normalizedDoc, req.files, errors);
     if (errors.length > 0) {
       return res.status(400).json({ success: false, error: "Validation failed", details: errors });
     }
@@ -244,6 +370,7 @@ exports.updateDoctor = async (req, res) => {
     delete updateData.doctorID;
 
     const { normalizedDoc, errors } = await validateAndNormalizeDoctor(updateData, true);
+    applyStructuredImageUploads(normalizedDoc, req.files, errors);
     if (errors.length > 0) {
       return res.status(400).json({ success: false, error: "Validation failed", details: errors });
     }
@@ -253,7 +380,7 @@ exports.updateDoctor = async (req, res) => {
       normalizedDoc.profilePicture = getFileUrl(req.files.profilePicture);
     }
 
-    const result = await Doctor.updateOne(filter, { $set: normalizedDoc });
+    const result = await Doctor.updateOne(filter, { $set: normalizedDoc }, { runValidators: true });
 
     if (result.matchedCount === 0) {
       return res.status(404).json({ success: false, message: "No doctor found to update" });

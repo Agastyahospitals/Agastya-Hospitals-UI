@@ -3,15 +3,13 @@ import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../slices/breadcrumbSlice";
 import { fetchSpecialties } from "../slices/specialtySlice";
+import { fetchTreatments } from "../slices/treatmentSlice";
 import { useEffect, useRef } from "react";
 import SideMenu from "./common/SideMenu";
 
 import React, { useState } from "react";
 
-
-
 const Header = () => {
-
   // Add these two states
   const [isSticky, setIsSticky] = useState(false);
   const [hideTop, setHideTop] = useState(false);
@@ -19,7 +17,6 @@ const Header = () => {
   // Add scroll effect
   useEffect(() => {
     const handleScroll = () => {
-
       // Desktop only
       if (window.innerWidth <= 991) {
         setIsSticky(false);
@@ -40,33 +37,58 @@ const Header = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { specialties, loading: isLoading } = useSelector(
-    (state) => state.specialties
+    (state) => state.specialties,
   );
+  const { treatments } = useSelector((state) => state.treatments);
 
   useEffect(() => {
     if (!specialties?.data?.length) {
       dispatch(fetchSpecialties());
     }
+    if (!treatments?.data?.length) {
+      dispatch(fetchTreatments());
+    }
   }, [dispatch]);
 
   const sortedData = Array.isArray(specialties?.data)
     ? [...specialties?.data].map((item) => {
-      return {
-        path: item.specialityName
+        return {
+          path: item.specialityName
+            .toLowerCase()
+            .replace(/&/g, "and")
+            .replace(/[^\w\s-]/g, "")
+            .replace(/\s+/g, "-"),
+          label: item.specialityName,
+          id: item.specialityID,
+          isNavigationDisplay: item.isNavigationDisplay,
+        };
+      })
+    : [];
+
+  const rawTreatments = Array.isArray(treatments?.data)
+    ? treatments.data
+    : Array.isArray(treatments?.data?.data)
+      ? treatments.data.data
+      : [];
+
+  const sortedTreatments = rawTreatments
+    .filter((item) => item?.isActive !== false && item?.showOnUI !== false)
+    .map((item) => ({
+      path:
+        item.slug ||
+        (item.treatmentName || "")
           .toLowerCase()
           .replace(/&/g, "and")
           .replace(/[^\w\s-]/g, "")
           .replace(/\s+/g, "-"),
-        label: item.specialityName,
-        id: item.specialityID,
-        isNavigationDisplay: item.isNavigationDisplay,
-      };
-    })
-    : [];
+      label: item.treatmentName,
+      id: item.treatmentID,
+      showLinkOnUI: item.showOnNav,
+    }))
+    .filter((item) => item.path && item.label);
   const { pathname } = useLocation();
   console.log("PATHNAME::: ", pathname);
 
@@ -78,6 +100,7 @@ const Header = () => {
     { path: "/", label: "Home" },
     { path: "/about", label: "About Us" },
     { path: "/specialties", label: "Specialties" },
+    { path: "/treatments", label: "Treatments" },
     { path: "/find-doctor", label: "Find a Doctor" },
     { path: "/international-patient", label: "International Patient" },
     { path: "/blog", label: "Blog" },
@@ -102,6 +125,7 @@ const Header = () => {
     { path: "/gallery", label: "Gallery" },
     { path: "/blog/", label: "Blog Details" },
     { path: "/specialty/", label: "Specialty Details" },
+    { path: "/treatment/", label: "Treatment Details" },
   ];
 
   const aboutDropdown = [
@@ -112,9 +136,13 @@ const Header = () => {
   ];
 
   const specialtiesDropdown = sortedData.length > 0 ? sortedData : [];
+  const treatmentsDropdown = sortedTreatments.filter(
+    (item) => item.showLinkOnUI !== false,
+  );
   const dropdownItems = {
     "About Us": aboutDropdown,
     Specialties: specialtiesDropdown,
+    Treatments: treatmentsDropdown,
   };
 
   const allNavItems = [
@@ -122,14 +150,29 @@ const Header = () => {
     ...nonHeaderPaths,
     ...aboutDropdown,
     ...sortedData,
+    ...sortedTreatments,
   ];
 
   // Derive page title from pathname
   const currentPage =
     allNavItems.find((item) => item.path === pathname)?.label ||
-    (pathname.startsWith("/doctor/") || pathname.startsWith("/doctors/") ? "Doctor Profile" : "") ||
-    (pathname.startsWith("/specialty/") || pathname.startsWith("/specialties/") ? "Specialty Details" : "") ||
-    (pathname.startsWith("/blog/") || pathname.startsWith("/blogs/") ? (title || "Blog") : "");
+    sortedTreatments.find(
+      (item) =>
+        `/treatment/${item.path}` === pathname ||
+        `/treatments/${item.path}` === pathname,
+    )?.label ||
+    (pathname.startsWith("/doctor/") || pathname.startsWith("/doctors/")
+      ? "Doctor Profile"
+      : "") ||
+    (pathname.startsWith("/specialty/") || pathname.startsWith("/specialties/")
+      ? "Specialty Details"
+      : "") ||
+    (pathname.startsWith("/treatment/") || pathname.startsWith("/treatments/")
+      ? "Treatment Details"
+      : "") ||
+    (pathname.startsWith("/blog/") || pathname.startsWith("/blogs/")
+      ? title || "Blog"
+      : "");
 
   console.log("CURRENT PAGE::: ", currentPage);
 
@@ -144,6 +187,7 @@ const Header = () => {
         ...nonHeaderPaths,
         ...aboutDropdown,
         ...sortedData,
+        ...sortedTreatments,
       ];
       let label = "";
 
@@ -158,6 +202,16 @@ const Header = () => {
         label = "Doctor Profile";
       } else if (pathname.startsWith("/specialty/")) {
         label = "Specialty Details";
+      } else if (
+        pathname.startsWith("/treatment/") ||
+        pathname.startsWith("/treatments/")
+      ) {
+        const slugPart = pathname.split("/")[2] || "";
+        const matchedTreatment = sortedTreatments.find(
+          (item) => item.path === slugPart,
+        );
+        // Let TreatmentDetails set the fetched treatment name when not yet in store
+        label = matchedTreatment?.label || "";
       } else if (pathname.startsWith("/blog/")) {
         // Don't set breadcrumb here — BlogDetails component will set it
         // with the actual blog title after fetching data
@@ -203,7 +257,7 @@ const Header = () => {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                   window.open(
                     "https://dashboard.agastyahospitals.com",
-                    "_blank"
+                    "_blank",
                   );
                 }}
               >
@@ -224,7 +278,6 @@ const Header = () => {
             </div>
           </div>
         </div>
-
       </div>
 
       {/* Main Navigation */}
@@ -233,7 +286,7 @@ const Header = () => {
           className={`container-fluid mx-auto px-2 pb-3 main-navigation ${
             // currentPage && currentPage !== "Home"
             trail.some((nav) => nav !== "Home") ? "banner" : ""
-            }`}
+          }`}
         >
           <div className="container d-flex justify-between items-center position-relative z-3">
             {/* Logo */}
@@ -245,7 +298,8 @@ const Header = () => {
                   dispatch(setBreadcrumb(["Home"]));
                 }}
               >
-                <img className="site-logo"
+                <img
+                  className="site-logo"
                   src="https://res.cloudinary.com/sdk28cdn/image/upload/v1756301086/agastya/agastyahospitals-logo.svg"
                   alt="Agastya Hospitals"
                 />
@@ -259,25 +313,31 @@ const Header = () => {
 
             {/* Navigation Links */}
             <div className="side_menu_responsive_desktop">
-              <ul className="d-flex items-center space-x-8">
+              <ul className="d-flex items-center space-x-5 xl:space-x-6">
                 {navItems.map(({ path, label }) => (
                   <li
                     key={path}
-                    className={`nav-item position-relative ${label === "About Us" || label === "Specialties"
-                      ? "dropdown"
-                      : ""
-                      }`}
+                    className={`nav-item position-relative ${
+                      label === "About Us" ||
+                      label === "Specialties" ||
+                      label === "Treatments"
+                        ? "dropdown"
+                        : ""
+                    }`}
                   >
                     <Link
                       to={path}
-                      className={`hover:text-blue-600 inline-flex align-items-center ${pathname === path ? "font-semibold text-blue-700" : ""
-                        }`}
+                      className={`hover:text-blue-600 inline-flex align-items-center whitespace-nowrap ${
+                        pathname === path ? "font-semibold text-blue-700" : ""
+                      }`}
                       onClick={() => {
                         dispatch(setBreadcrumb(["Home", label]));
                       }}
                     >
                       <span>{label}</span>
-                      {(label === "About Us" || label === "Specialties") && (
+                      {(label === "About Us" ||
+                        label === "Specialties" ||
+                        label === "Treatments") && (
                         <>
                           &nbsp;&nbsp;
                           <span>
@@ -295,7 +355,11 @@ const Header = () => {
                               className="dropdown-item"
                               onClick={() => {
                                 dispatch(
-                                  setBreadcrumb(["Home", "About Us", item.label])
+                                  setBreadcrumb([
+                                    "Home",
+                                    "About Us",
+                                    item.label,
+                                  ]),
                                 );
                               }}
                             >
@@ -320,7 +384,7 @@ const Header = () => {
                                     className="dropdown-item"
                                     onClick={() => {
                                       dispatch(
-                                        setBreadcrumb(["Home", item.label])
+                                        setBreadcrumb(["Home", item.label]),
                                       );
                                     }}
                                   >
@@ -331,6 +395,26 @@ const Header = () => {
                             </>
                           );
                         })}
+                      </div>
+                    )}
+                    {label === "Treatments" && (
+                      <div className="row m-0 specialties-list dropdown-menu shadow">
+                        {dropdownItems[label].map((item) => (
+                          <div
+                            className="col-lg-6 col-md-6 col-sm-6 col-xs-12"
+                            key={item.path}
+                          >
+                            <Link
+                              to={`/treatment/${item.path}`}
+                              className="dropdown-item"
+                              onClick={() => {
+                                dispatch(setBreadcrumb(["Home", item.label]));
+                              }}
+                            >
+                              {item.label}
+                            </Link>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </li>
@@ -344,7 +428,9 @@ const Header = () => {
             <div className="container hideinnertitleonscroll">
               <div className="row">
                 <div className="col-lg-12 col-md-12 col-sm-12 col-xs-12 text-center">
-                  <h1 className="banner-title mt-5 mb-4">{title || currentPage}</h1>
+                  <h1 className="banner-title mt-5 mb-4">
+                    {title || currentPage}
+                  </h1>
                 </div>
                 <div className="col-lg-12 col-md-12 col-sm-12 col-xs-12 ">
                   <div className="breadcrumb">

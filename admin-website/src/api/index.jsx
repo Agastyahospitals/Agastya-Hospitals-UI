@@ -1,6 +1,6 @@
 const api = `api`;
 const baseUrl = `https://agastya-hospitals-backend.onrender.com`;
-// const baseUrl = `http://localhost:5000`;
+// const baseUrl = `http://localhost:3000`;
 export const LOGIN_URL = `${baseUrl}/${api}/auth/login`;
 export const REGISTER_URL = `${baseUrl}/${api}/auth/register`;
 export const VERIFY_MOBILE_RESET_URL = `${baseUrl}/${api}/auth/verify-mobile-reset`;
@@ -25,6 +25,8 @@ export const CREATE_BLOGS_API = `${baseUrl}/${api}/blogs`;
 export const UPDATE_BLOGS_API = `${baseUrl}/${api}/blogs`;
 export const DELETE_BLOGS_API = `${baseUrl}/${api}/blogs`;
 export const TECHNOLOGIES_API = `${baseUrl}/${api}/technologies`;
+export const TREATMENTS_API = `${baseUrl}/${api}/treatments`;
+export const FAQS_API = `${baseUrl}/${api}/faqs`;
 export const UpdatePassword_URL = `${baseUrl}/${api}/auth/update-password`;
 export const TESTIMONIALS_API = `${baseUrl}/${api}/testimonials`;
 export const SMS_API = `${baseUrl}/${api}/sms`;
