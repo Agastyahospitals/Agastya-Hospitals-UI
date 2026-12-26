@@ -5,11 +5,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { DOCTORS_API, SLOTS_API, TREATMENTS_API } from "../../api/services";
+import { DOCTORS_API, SLOTS_API } from "../../api/services";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setBreadcrumb } from "../../slices/breadcrumbSlice";
+import { fetchTreatments } from "../../slices/treatmentSlice";
 import SEO from "../SEO";
 import { FaHeart, FaPhoneAlt } from "react-icons/fa";
 import {
@@ -615,6 +616,8 @@ const DoctorProfile = () => {
   const navigate = useNavigate();
   const { doctor: fullName } = useParams();
   const storeDoctors = useSelector((state) => state.doctors?.data);
+  const storeTreatments = useSelector((state) => state.treatments?.treatments);
+  const treatmentsLoading = useSelector((state) => state.treatments?.loading);
   const initialDoctor = findDoctorBySlug(fullName, storeDoctors);
 
   const [doctorProfile, setDoctorProfile] = useState(initialDoctor || {});
@@ -642,7 +645,7 @@ const DoctorProfile = () => {
   const [canScrollSlotLeft, setCanScrollSlotLeft] = useState(false);
   const [canScrollSlotRight, setCanScrollSlotRight] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
-  const [doctorTreatments, setDoctorTreatments] = useState([]);
+  const hasRequestedTreatmentsRef = useRef(false);
   const formattedName = fullName
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -805,54 +808,72 @@ const DoctorProfile = () => {
     };
   }, [doctorProfile?.doctorID, selectedDate]);
 
+  const allTreatments = useMemo(() => {
+    if (Array.isArray(storeTreatments?.data)) return storeTreatments.data;
+    if (Array.isArray(storeTreatments?.data?.data)) {
+      return storeTreatments.data.data;
+    }
+    if (Array.isArray(storeTreatments)) return storeTreatments;
+    return [];
+  }, [storeTreatments]);
+
   useEffect(() => {
-    let cancelled = false;
-    const loadTreatments = async () => {
-      const ids = Array.isArray(doctorProfile?.treatmentIDs)
-        ? [
-            ...new Set(
-              doctorProfile.treatmentIDs.filter(
-                (id) => id !== undefined && id !== null && id !== "",
-              ),
+    const hasIds =
+      Array.isArray(doctorProfile?.treatmentIDs) &&
+      doctorProfile.treatmentIDs.some(
+        (id) => id !== undefined && id !== null && id !== "",
+      );
+    if (
+      hasIds &&
+      allTreatments.length === 0 &&
+      !treatmentsLoading &&
+      !hasRequestedTreatmentsRef.current
+    ) {
+      hasRequestedTreatmentsRef.current = true;
+      dispatch(fetchTreatments());
+    }
+  }, [
+    allTreatments.length,
+    dispatch,
+    doctorProfile?.treatmentIDs,
+    treatmentsLoading,
+  ]);
+
+  const doctorTreatments = useMemo(() => {
+    const ids = Array.isArray(doctorProfile?.treatmentIDs)
+      ? [
+          ...new Set(
+            doctorProfile.treatmentIDs.filter(
+              (id) => id !== undefined && id !== null && id !== "",
             ),
-          ]
-        : [];
-      if (ids.length === 0) {
-        setDoctorTreatments([]);
-        return;
+          ),
+        ]
+      : [];
+    if (ids.length === 0 || allTreatments.length === 0) {
+      return [];
+    }
+
+    const treatmentById = new Map();
+    allTreatments.forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      if (
+        item.treatmentID !== undefined &&
+        item.treatmentID !== null &&
+        item.treatmentID !== ""
+      ) {
+        treatmentById.set(String(item.treatmentID), item);
       }
-      const results = await Promise.all(
-        ids.map(async (id) => {
-          try {
-            const res = await axios.get(
-              `${TREATMENTS_API}?treatmentID=${encodeURIComponent(id)}`,
-            );
-            const item = Array.isArray(res.data)
-              ? res.data[0]
-              : Array.isArray(res.data?.data)
-                ? res.data.data[0]
-                : res.data?.data || res.data;
-            return item && typeof item === "object" ? item : null;
-          } catch (error) {
-            return null;
-          }
-        }),
+    });
+
+    return ids
+      .map((id) => treatmentById.get(String(id)))
+      .filter(
+        (item) =>
+          item &&
+          item.isActive !== false &&
+          isMeaningfulValue(item.treatmentName || item.name || item.title),
       );
-      if (cancelled) return;
-      setDoctorTreatments(
-        results.filter(
-          (item) =>
-            item &&
-            item.isActive !== false &&
-            isMeaningfulValue(item.treatmentName || item.name || item.title),
-        ),
-      );
-    };
-    loadTreatments();
-    return () => {
-      cancelled = true;
-    };
-  }, [doctorProfile?.treatmentIDs]);
+  }, [allTreatments, doctorProfile?.treatmentIDs]);
 
   // Build JSON-LD for doctor
   const docName = doctorProfile?.fullName || formattedName;
