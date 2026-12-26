@@ -144,7 +144,7 @@ const Specialities = () => {
                       <tbody>
                         {filteredSpecialities?.length === 0 ? (
                           <tr>
-                            <td colSpan="5" className="text-center">
+                            <td colSpan="5" className="text-center py-4 text-muted">
                               No Specialities found
                             </td>
                           </tr>
@@ -155,9 +155,11 @@ const Specialities = () => {
                                 {item.icon ? (
                                   <img
                                     style={{
-                                      width: "30px",
-                                      height: "30px",
+                                      width: "40px",
+                                      height: "40px",
                                       objectFit: "cover",
+                                      borderRadius: "10px",
+                                      border: "1px solid #e2e8f0",
                                     }}
                                     src={
                                       Array.isArray(item.icon)
@@ -167,10 +169,12 @@ const Specialities = () => {
                                     alt={item.specialityName}
                                   />
                                 ) : (
-                                  "No Icon"
+                                  <span className="text-muted">No Icon</span>
                                 )}
                               </td>
-                              <td>{item.specialityName || "N/A"}</td>
+                              <td className="fw-semibold">
+                                {item.specialityName || "N/A"}
+                              </td>
                               <td>
                                 {(() => {
                                   // Prefer doctorNames array from API and filter out null/empty entries

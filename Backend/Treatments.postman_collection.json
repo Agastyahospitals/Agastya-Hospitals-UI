@@ -1,0 +1,162 @@
+{
+  "info": {
+    "_postman_id": "d42c86cc-b855-45f1-b7d7-a154ac4b2f3c",
+    "name": "Treatments API",
+    "description": "Treatment API requests for a local backend at http://localhost:3000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get treatments",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:3000/api/treatments",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"]
+        }
+      }
+    },
+    {
+      "name": "Get treatment by ID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:3000/api/treatments?treatmentID=1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get treatment list",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:3000/api/treatments/treatmentList",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments", "treatmentList"]
+        }
+      }
+    },
+    {
+      "name": "Add treatment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"treatmentID\": 1,\n  \"treatmentName\": \"Pain Management\",\n  \"slug\": \"pain-management\",\n  \"description\": \"Advanced pain management treatments\",\n  \"image\": \"\",\n  \"isActive\": true,\n  \"showLinkOnUI\": true,\n  \"showOnNav\": false\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/treatments",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"]
+        }
+      }
+    },
+    {
+      "name": "Add treatments in bulk",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"treatmentName\": \"Pain Management\",\n    \"description\": \"Advanced pain management treatments\",\n    \"image\": \"\",\n    \"isActive\": true,\n    \"showLinkOnUI\": true,\n    \"showOnNav\": false\n  }\n]"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/treatments",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"]
+        }
+      }
+    },
+    {
+      "name": "Update treatment",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"treatmentName\": \"Pain Management\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/treatments?treatmentID=1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete treatment",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "http://localhost:3000/api/treatments?treatmentID=1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments"],
+          "query": [
+            {
+              "key": "treatmentID",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete treatments in bulk",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "http://localhost:3000/api/treatments/bulk/1,2",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "treatments", "bulk", "1,2"]
+        }
+      }
+    }
+  ]
+}

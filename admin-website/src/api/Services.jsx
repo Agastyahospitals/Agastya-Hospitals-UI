@@ -15,7 +15,9 @@ import {
   PATIENTS_API,
   HEALTH_PACKAGES_API,
   UpdatePassword_URL,
-  SMS_API
+  SMS_API,
+  TREATMENTS_API,
+  FAQS_API
 } from "./index";
 
 // Add request interceptor to include auth token
@@ -237,24 +239,44 @@ export const fetchDoctorById = async (id) => {
   }
 };
 
+const createDoctorFormData = (doctorData) => {
+  const formData = new FormData();
+  const imageFieldPrefixes = {
+    education: "educationImage",
+    experienceDescription: "experienceImage",
+    researchAndPublications: "researchImage",
+  };
+  const isFile = (value) => typeof File !== "undefined" && value instanceof File;
+
+  Object.keys(doctorData).forEach((key) => {
+    const value = doctorData[key];
+    if (value === null || value === undefined) return;
+
+    if (key === "profilePicture" && isFile(value)) {
+      formData.append(key, value);
+    } else if (Array.isArray(value)) {
+      const imageFieldPrefix = imageFieldPrefixes[key];
+      const serializedValue = imageFieldPrefix
+        ? value.map((item, index) => {
+            if (isFile(item.image)) {
+              formData.append(`${imageFieldPrefix}${index}`, item.image);
+              return { ...item, image: null };
+            }
+            return item;
+          })
+        : value;
+      formData.append(key, JSON.stringify(serializedValue));
+    } else {
+      formData.append(key, value);
+    }
+  });
+
+  return formData;
+};
+
 export const createDoctor = async (doctorData) => {
   try {
-    const formData = new FormData();
-    
-    // Add all form fields to FormData
-    Object.keys(doctorData).forEach(key => {
-      if (doctorData[key] !== null && doctorData[key] !== undefined) {
-        if (key === 'profilePicture' && doctorData[key] instanceof File) {
-          formData.append(key, doctorData[key]);
-        } else if (Array.isArray(doctorData[key])) {
-          // Convert arrays to JSON strings
-          formData.append(key, JSON.stringify(doctorData[key]));
-        } else {
-          formData.append(key, doctorData[key]);
-        }
-      }
-    });
-
+    const formData = createDoctorFormData(doctorData);
     const response = await axios.post(DOCTORS_API, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
@@ -268,22 +290,7 @@ export const createDoctor = async (doctorData) => {
 
 export const updateDoctor = async (id, doctorData) => {
   try {
-    console.log("doctordataend", doctorData);
-    const formData = new FormData();
-    
-    // Add all form fields to FormData
-    Object.keys(doctorData).forEach(key => {
-      if (doctorData[key] !== null && doctorData[key] !== undefined) {
-        if (key === 'profilePicture' && doctorData[key] instanceof File) {
-          formData.append(key, doctorData[key]);
-        } else if (Array.isArray(doctorData[key])) {
-          // Convert arrays to JSON strings
-          formData.append(key, JSON.stringify(doctorData[key]));
-        } else {
-          formData.append(key, doctorData[key]);
-        }
-      }
-    });
+    const formData = createDoctorFormData(doctorData);
 
     const response = await axios.put(
       `${DOCTORS_API}?doctorID=${id}`, // Use query param instead of path param
@@ -294,7 +301,6 @@ export const updateDoctor = async (id, doctorData) => {
         },
       }
     );
-    console.log("DOCTOR response  ", response);
     return response.data;
   } catch (error) {
     throw error;
@@ -369,10 +375,20 @@ export const updateUserRole = async (id, userRoleData) => {
 
 export const deleteUserRole = async (id) => {
   try {
-    const response = await axios.delete(`${USER_ROLES_API}/${id}`);
+    const response = await axios.delete(`${USER_ROLES_API}?roleID=${id}`);
     return response.data;
   } catch (error) {
     console.error("Error deleting user role:", error);
+    throw error;
+  }
+};
+
+export const deleteUser = async (id) => {
+  try {
+    const response = await axios.delete(`${USERS_API}?userID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting user:", error);
     throw error;
   }
 };
@@ -394,6 +410,16 @@ export const fetchSpecialities = async () => {
     return response.data;
   } catch (error) {
     console.error("Error fetching specialities:", error);
+    throw error;
+  }
+};
+
+export const fetchTreatmentList = async () => {
+  try {
+    const response = await axios.get(`${TREATMENTS_API}/treatmentList`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching treatment list:", error);
     throw error;
   }
 };
@@ -611,6 +637,92 @@ export const sendSMS = async (eventType, mobileNumber, additionalParam1 = null, 
     return response.data;
   } catch (error) {
     console.error("Error sending SMS:", error);
+    throw error;
+  }
+};
+
+// Treatments API functions
+export const createTreatment = async (treatmentData) => {
+  try {
+    const response = await axios.post(TREATMENTS_API, treatmentData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error creating treatment:", error);
+    throw error;
+  }
+};
+
+export const updateTreatment = async (id, treatmentData) => {
+  try {
+    const response = await axios.put(
+      `${TREATMENTS_API}?treatmentID=${id}`,
+      treatmentData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating treatment:", error);
+    throw error;
+  }
+};
+
+export const deleteTreatment = async (id) => {
+  try {
+    const response = await axios.delete(`${TREATMENTS_API}?treatmentID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting treatment:", error);
+    throw error;
+  }
+};
+
+// FAQs API functions
+export const createFaq = async (faqData) => {
+  try {
+    const response = await axios.post(FAQS_API, faqData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error creating FAQ:", error);
+    throw error;
+  }
+};
+
+export const updateFaq = async (id, faqData) => {
+  try {
+    const response = await axios.put(
+      `${FAQS_API}?faqID=${id}`,
+      faqData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating FAQ:", error);
+    throw error;
+  }
+};
+
+export const deleteFaq = async (id) => {
+  try {
+    const response = await axios.delete(`${FAQS_API}?faqID=${id}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting FAQ:", error);
     throw error;
   }
 };

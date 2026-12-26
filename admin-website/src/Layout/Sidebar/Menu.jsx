@@ -2,7 +2,7 @@ export const MENUITEMS = [
   {
     menutitle: "",
     menucontent:
-      "Dashboard,Doctors,Patients,MedicalRecords,Specialities,Appointments,Departments,Slot Management,AddSlots,ManageSlots,HealthPackages,Technologies,Blog,RolesPermissions",
+      "Dashboard,Doctors,Patients,MedicalRecords,Specialities,Treatments,Appointments,Departments,Slot Management,AddSlots,ManageSlots,HealthPackages,Technologies,Blog,FAQs,RolesPermissions",
     Items: [
       {
         title: "Dashboard",
@@ -40,6 +40,13 @@ export const MENUITEMS = [
         title: "Specialities",
         type: "link",
         id: 3,
+      },
+      {
+        path: `/treatments`,
+        icon: "task",
+        title: "Treatments",
+        type: "link",
+        id: 16,
       },
 
       {
@@ -102,6 +109,13 @@ export const MENUITEMS = [
         title: "Testimonials",
         type: "link",
         id: 9,
+      },
+      {
+        path: `/faqs`,
+        icon: "faq",
+        title: "FAQs",
+        type: "link",
+        id: 17,
       },
       {
         path: `/roles-permissions`,

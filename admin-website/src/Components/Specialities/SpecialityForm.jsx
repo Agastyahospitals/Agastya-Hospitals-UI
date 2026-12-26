@@ -13,6 +13,7 @@ import {
 } from "reactstrap";
 import ValidationAlert from "../Common/Component/ValidationAlert";
 import HTMLTextEditor from "../Common/Component/HTMLTextEditor";
+import Select from "react-select";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchDoctors } from "../../slices/doctorsSlice";
 import { createSpeciality, updateSpeciality } from "../../api/Services";
@@ -59,7 +60,30 @@ const SpecialityForm = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const dispatch = useDispatch();
-  const { data: doctors } = useSelector((state) => state.doctors);
+  const { data: doctors = [], loading: isLoadingDoctors } = useSelector(
+    (state) => state.doctors
+  );
+
+  const doctorOptions = (Array.isArray(doctors) ? doctors : [])
+    .filter(
+      (doctor) =>
+        doctor?.doctorID !== undefined && doctor?.doctorID !== null
+    )
+    .map((doctor) => ({
+      value: parseInt(doctor.doctorID, 10),
+      label: doctor.fullName || `Doctor #${doctor.doctorID}`,
+    }))
+    .filter((option) => !Number.isNaN(option.value));
+
+  const selectedDoctorIDs = Array.isArray(formState.doctor)
+    ? formState.doctor
+        .map((d) => parseInt(d, 10))
+        .filter((id) => !Number.isNaN(id))
+    : [];
+
+  const selectedDoctorOptions = doctorOptions.filter((option) =>
+    selectedDoctorIDs.includes(option.value)
+  );
 
   useEffect(() => {
     dispatch(fetchDoctors());
@@ -175,6 +199,22 @@ const SpecialityForm = ({
       ...prev,
       isNavigationDisplay: e.target.value === "Yes", // convert string to boolean
     }));
+  };
+
+  const handleDoctorsChange = (selectedOptions) => {
+    const nextDoctors = Array.isArray(selectedOptions)
+      ? selectedOptions.map((option) => option.value)
+      : [];
+    setFormState((prev) => ({
+      ...prev,
+      doctor: nextDoctors,
+    }));
+    if (isSubmitted) {
+      setFormErrors((prevErrors) => ({
+        ...prevErrors,
+        doctor: validateAllFields("doctor", nextDoctors),
+      }));
+    }
   };
 
   const validateQuillField = (fieldName, value) => {
@@ -369,40 +409,22 @@ const SpecialityForm = ({
                       <Label className="form-label" for="doctor">
                         Assign Doctor
                       </Label>
-                      <div>
-                        {doctors.map((doctor, index) => (
-                          <Label
-                            className="d-block"
-                            for={`doctorCheck${index}`}
-                            key={index}
-                          >
-                            <Input
-                              className="checkbox_animated"
-                              id={`doctorCheck${index}`}
-                              type="checkbox"
-                              checked={
-                                Array.isArray(formState.doctor) &&
-                                formState.doctor.includes(
-                                  parseInt(doctor.doctorID)
-                                )
-                              }
-                              onChange={() => {
-                                const id = parseInt(doctor.doctorID);
-                                setFormState((prev) => {
-                                  const arr = Array.isArray(prev.doctor)
-                                    ? prev.doctor.slice()
-                                    : [];
-                                  const idx = arr.indexOf(id);
-                                  if (idx === -1) arr.push(id);
-                                  else arr.splice(idx, 1);
-                                  return { ...prev, doctor: arr };
-                                });
-                              }}
-                            />
-                            {doctor.fullName}
-                          </Label>
-                        ))}
-                      </div>
+                      <Select
+                        inputId="doctor"
+                        isMulti
+                        isSearchable
+                        options={doctorOptions}
+                        value={selectedDoctorOptions}
+                        onChange={handleDoctorsChange}
+                        placeholder={
+                          isLoadingDoctors
+                            ? "Loading doctors..."
+                            : "Select doctors..."
+                        }
+                        isDisabled={isLoadingDoctors}
+                        closeMenuOnSelect={false}
+                        noOptionsMessage={() => "No doctors found"}
+                      />
                       <ValidationAlert error={formErrors.doctor} />
                     </Col>
                     <Col md="12 mb-3">
