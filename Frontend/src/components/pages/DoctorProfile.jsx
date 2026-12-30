@@ -633,7 +633,10 @@ const DoctorProfile = () => {
   const [selectedSlot, setSelectedSlot] = useState("");
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
+  const [educationIndex, setEducationIndex] = useState(0);
   const [experienceIndex, setExperienceIndex] = useState(0);
+  const [expertiseIndex, setExpertiseIndex] = useState(0);
+  const [awardIndex, setAwardIndex] = useState(0);
   const [membershipIndex, setMembershipIndex] = useState(0);
   const publicationsScrollRef = useRef(null);
   const [canScrollPubUp, setCanScrollPubUp] = useState(false);
@@ -684,7 +687,10 @@ const DoctorProfile = () => {
 
   useEffect(() => {
     setIsAboutExpanded(false);
+    setEducationIndex(0);
     setExperienceIndex(0);
+    setExpertiseIndex(0);
+    setAwardIndex(0);
     setMembershipIndex(0);
     setOpenFaqIndex(0);
     if (publicationsScrollRef.current) {
@@ -998,20 +1004,49 @@ const DoctorProfile = () => {
           if (!edu.isStructured) title = "PG";
         }
 
-        const subtitle = edu.isStructured
-          ? [edu.institution, edu.year].filter(Boolean).join("  ") ||
-            edu.educationType
+        let subtitle = edu.isStructured
+          ? edu.institution || (!edu.year ? edu.educationType : "")
           : edu.text;
+        let year = edu.isStructured ? edu.year : "";
+
+        if (!year && subtitle) {
+          const yearMatch = subtitle.match(
+            /^(.*?)\s+(\(?(?:19|20)\d{2}(?:\s*[-–—]\s*(?:(?:19|20)\d{2}|present))?\)?)$/i,
+          );
+          if (yearMatch && yearMatch[1].trim()) {
+            subtitle = yearMatch[1].trim();
+            year = yearMatch[2].trim();
+          }
+        }
 
         return {
           variant,
           title,
           subtitle,
+          year,
           image: edu.isStructured ? edu.image : "",
         };
       }),
     [educationList],
   );
+
+  const hasMoreEducation = educationCards.length > 4;
+  const maxEducationIndex = hasMoreEducation ? educationCards.length - 4 : 0;
+
+  const visibleEducationCards = useMemo(() => {
+    if (educationCards.length === 0) return [];
+    if (!hasMoreEducation) return educationCards;
+    const clampedIndex = Math.min(educationIndex, maxEducationIndex);
+    return educationCards.slice(clampedIndex, clampedIndex + 4);
+  }, [hasMoreEducation, educationCards, educationIndex, maxEducationIndex]);
+
+  const handlePrevEducation = () => {
+    setEducationIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextEducation = () => {
+    setEducationIndex((prev) => Math.min(maxEducationIndex, prev + 1));
+  };
 
   const structuredExperienceItems = useMemo(() => {
     if (!Array.isArray(doctorProfile.experienceDescription)) return [];
@@ -1197,6 +1232,24 @@ const DoctorProfile = () => {
     });
   }, [doctorProfile.servicesOffered, doctorProfile.expertise]);
 
+  const hasMoreExpertise = expertiseCards.length > 4;
+  const maxExpertiseIndex = hasMoreExpertise ? expertiseCards.length - 4 : 0;
+
+  const visibleExpertiseCards = useMemo(() => {
+    if (expertiseCards.length === 0) return [];
+    if (!hasMoreExpertise) return expertiseCards;
+    const clampedIndex = Math.min(expertiseIndex, maxExpertiseIndex);
+    return expertiseCards.slice(clampedIndex, clampedIndex + 4);
+  }, [hasMoreExpertise, expertiseCards, expertiseIndex, maxExpertiseIndex]);
+
+  const handlePrevExpertise = () => {
+    setExpertiseIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextExpertise = () => {
+    setExpertiseIndex((prev) => Math.min(maxExpertiseIndex, prev + 1));
+  };
+
   const awardItems = useMemo(() => {
     if (Array.isArray(doctorProfile.awardsAndAchievements)) {
       return [...doctorProfile.awardsAndAchievements]
@@ -1232,6 +1285,24 @@ const DoctorProfile = () => {
       }),
     );
   }, [doctorProfile.awardsAndAchievements]);
+
+  const hasMoreAwards = awardItems.length > 3;
+  const maxAwardIndex = hasMoreAwards ? awardItems.length - 3 : 0;
+
+  const visibleAwardItems = useMemo(() => {
+    if (awardItems.length === 0) return [];
+    if (!hasMoreAwards) return awardItems;
+    const clampedIndex = Math.min(awardIndex, maxAwardIndex);
+    return awardItems.slice(clampedIndex, clampedIndex + 3);
+  }, [hasMoreAwards, awardItems, awardIndex, maxAwardIndex]);
+
+  const handlePrevAward = () => {
+    setAwardIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextAward = () => {
+    setAwardIndex((prev) => Math.min(maxAwardIndex, prev + 1));
+  };
 
   const membershipItems = useMemo(() => {
     const raw =
@@ -1917,33 +1988,74 @@ const DoctorProfile = () => {
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {educationCards.map((card, idx) => (
-                        <div
-                          key={`${card.variant}-${idx}`}
-                          className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] p-3.5 shadow-[0_8px_24px_rgba(12,41,74,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
+                    <div className="flex items-center gap-3 md:gap-5">
+                      {hasMoreEducation && (
+                        <button
+                          type="button"
+                          onClick={handlePrevEducation}
+                          disabled={educationIndex === 0}
+                          aria-label="Previous education"
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                            educationIndex === 0
+                              ? "bg-[#e7effc] text-white cursor-default"
+                              : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
                         >
-                          <div className="w-[74px] h-[80px] rounded-xl overflow-hidden shrink-0 bg-[#e6eef8] shadow-sm">
-                            {card.image ? (
-                              <img
-                                src={card.image}
-                                alt={card.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <EducationThumbnail variant={card.variant} />
-                            )}
+                          <FiChevronLeft className="text-[16px]" />
+                        </button>
+                      )}
+
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {visibleEducationCards.map((card, idx) => (
+                          <div
+                            key={`${card.variant}-${card.title}-${Math.min(educationIndex, maxEducationIndex) + idx}`}
+                            className="flex items-center gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] p-3.5 shadow-[0_8px_24px_rgba(12,41,74,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
+                          >
+                            <div className="w-[74px] h-[80px] rounded-xl overflow-hidden shrink-0 bg-[#e6eef8] shadow-sm">
+                              {card.image ? (
+                                <img
+                                  src={card.image}
+                                  alt={card.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <EducationThumbnail variant={card.variant} />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-[#cd1e29] text-[16px] font-bold leading-snug mb-1">
+                                {card.title}
+                              </h3>
+                              {card.subtitle && (
+                                <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
+                                  {card.subtitle}
+                                </p>
+                              )}
+                              {card.year && (
+                                <p className="text-[#0c294a] text-[14px] font-bold leading-snug mt-0.5 m-0">
+                                  {card.year}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <h3 className="text-[#cd1e29] text-[16px] font-bold leading-snug mb-1">
-                              {card.title}
-                            </h3>
-                            <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
-                              {card.subtitle}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+
+                      {hasMoreEducation && (
+                        <button
+                          type="button"
+                          onClick={handleNextEducation}
+                          disabled={educationIndex >= maxEducationIndex}
+                          aria-label="Next education"
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                            educationIndex >= maxEducationIndex
+                              ? "bg-[#e7effc] text-white cursor-default"
+                              : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
+                        >
+                          <FiChevronRight className="text-[16px]" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2141,39 +2253,74 @@ const DoctorProfile = () => {
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {awardItems.map((award, idx) => (
-                        <div
-                          key={award.key ?? `${award.title}-${idx}`}
-                          className="flex items-start gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-2 py-4 h-full shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                    <div className="flex items-center gap-3 md:gap-5">
+                      {hasMoreAwards && (
+                        <button
+                          type="button"
+                          onClick={handlePrevAward}
+                          disabled={awardIndex === 0}
+                          aria-label="Previous awards"
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                            awardIndex === 0
+                              ? "bg-[#e7effc] text-white cursor-default"
+                              : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
                         >
-                          <div className="pt-0.5 trophy shrink-0">
-                            <TrophyIcon />
+                          <FiChevronLeft className="text-[16px]" />
+                        </button>
+                      )}
+
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {visibleAwardItems.map((award, idx) => (
+                          <div
+                            key={award.key ?? `${award.title}-${Math.min(awardIndex, maxAwardIndex) + idx}`}
+                            className="flex items-start gap-3.5 rounded-2xl bg-[#f4f8ff] border border-[#e7effb] px-2 py-4 h-full shadow-[0_6px_20px_rgba(12,41,74,0.04)] transition-transform duration-200 hover:-translate-y-0.5"
+                          >
+                            <div className="pt-0.5 trophy shrink-0">
+                              <TrophyIcon />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              {award.title && (
+                                <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
+                                  {award.title}
+                                </p>
+                              )}
+                              {award.subtitle && (
+                                <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
+                                  {award.subtitle}
+                                </p>
+                              )}
+                              {award.description && (
+                                <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
+                                  {award.description}
+                                </p>
+                              )}
+                              {award.year && (
+                                <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
+                                  {award.year}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <div className="min-w-0 flex-1">
-                            {award.title && (
-                              <p className="text-[#0c294a] text-[14px] font-bold leading-snug break-words m-0">
-                                {award.title}
-                              </p>
-                            )}
-                            {award.subtitle && (
-                              <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
-                                {award.subtitle}
-                              </p>
-                            )}
-                            {award.description && (
-                              <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
-                                {award.description}
-                              </p>
-                            )}
-                            {award.year && (
-                              <p className="text-[#52657a] text-[12px] leading-relaxed mt-1.5 break-words m-0">
-                                {award.year}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+                      
+
+                      {hasMoreAwards && (
+                        <button
+                          type="button"
+                          onClick={handleNextAward}
+                          disabled={awardIndex >= maxAwardIndex}
+                          aria-label="Next awards"
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-0 transition-colors duration-200 ${
+                            awardIndex >= maxAwardIndex
+                              ? "bg-[#e7effc] text-white cursor-default"
+                              : "bg-[#022b50] text-white hover:bg-[#086375] cursor-pointer shadow-sm"
+                          }`}
+                        >
+                          <FiChevronRight className="text-[16px]" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

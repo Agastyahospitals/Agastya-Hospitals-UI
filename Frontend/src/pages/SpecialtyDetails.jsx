@@ -9,10 +9,7 @@ import { setBreadcrumb } from "../slices/breadcrumbSlice";
 import SEO from "../components/SEO";
 
 const normalizeSpecialtySlug = (str) =>
-  (str || "")
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^\w]/g, "");
+  (str || "").toLowerCase().replace(/&/g, "and").replace(/[^\w]/g, "");
 
 const resolveSpecialtyFromStore = (slug, allSpecs, allDocs) => {
   if (!slug || !Array.isArray(allSpecs) || allSpecs.length === 0) {
@@ -45,13 +42,15 @@ const SpecialtyDetails = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { specialty: specialityName } = useParams();
-  const storeSpecialties = useSelector((state) => state.specialties?.specialties?.data);
+  const storeSpecialties = useSelector(
+    (state) => state.specialties?.specialties?.data,
+  );
   const storeDoctors = useSelector((state) => state.doctors?.data);
 
   const initialResolved = resolveSpecialtyFromStore(
     specialityName,
     storeSpecialties,
-    storeDoctors
+    storeDoctors,
   );
 
   const [specialties, setSpecialties] = useState(initialResolved.specialty);
@@ -68,7 +67,7 @@ const SpecialtyDetails = () => {
       ?.toLowerCase()
       ?.split(" ")
       ?.map((word) =>
-        word === "and" ? "and" : word.charAt(0).toUpperCase() + word.slice(1)
+        word === "and" ? "and" : word.charAt(0).toUpperCase() + word.slice(1),
       )
       .join(" ");
   };
@@ -79,7 +78,7 @@ const SpecialtyDetails = () => {
       let targetSpecialty = null;
 
       const response = await axios.get(
-        `${SPECIALITIES_API}?specialityName=${encodeURIComponent(formatSpecialtyTitle())}`
+        `${SPECIALITIES_API}?specialityName=${encodeURIComponent(formatSpecialtyTitle())}`,
       );
       if (response.data && response.data.length > 0) {
         targetSpecialty = response.data[0];
@@ -88,10 +87,7 @@ const SpecialtyDetails = () => {
         const allSpecRes = await axios.get(SPECIALITIES_API);
         const allSpecs = allSpecRes.data?.data || allSpecRes.data || [];
         const normalize = (str) =>
-          (str || "")
-            .toLowerCase()
-            .replace(/&/g, "and")
-            .replace(/[^\w]/g, "");
+          (str || "").toLowerCase().replace(/&/g, "and").replace(/[^\w]/g, "");
         const cleanSlug = normalize(specialityName);
         targetSpecialty = allSpecs.find((s) => {
           const specName = normalize(s.specialityName);
@@ -106,19 +102,23 @@ const SpecialtyDetails = () => {
         });
       }
 
-      if (targetSpecialty && targetSpecialty.doctor && targetSpecialty.doctor.length > 0) {
+      if (
+        targetSpecialty &&
+        targetSpecialty.doctor &&
+        targetSpecialty.doctor.length > 0
+      ) {
         // Fetch all doctor data in parallel
         const doctorsList = await Promise.all(
           targetSpecialty.doctor.map(async (doc) => {
             try {
               const docResponse = await axios.get(
-                `${DOCTORS_API}?doctorID=${doc}`
+                `${DOCTORS_API}?doctorID=${doc}`,
               );
               return docResponse.data?.data || null;
             } catch {
               return null;
             }
-          })
+          }),
         );
         const doctorDataList = doctorsList.filter(Boolean);
         setDoctorData(doctorDataList);
@@ -139,7 +139,7 @@ const SpecialtyDetails = () => {
     const resolved = resolveSpecialtyFromStore(
       specialityName,
       storeSpecialties,
-      storeDoctors
+      storeDoctors,
     );
     if (resolved.specialty && resolved.specialty.pageDescription) {
       setSpecialties(resolved.specialty);
@@ -153,7 +153,11 @@ const SpecialtyDetails = () => {
 
   const gotoProfile = (fullName) => {
     dispatch(setBreadcrumb(["Home", "Doctor Profile"]));
-    const formattedName = (fullName || "").trim().toLowerCase().replace(/[.\s]+/g, "-").replace(/^-+|-+$/g, "");
+    const formattedName = (fullName || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[.\s]+/g, "-")
+      .replace(/^-+|-+$/g, "");
     navigate(`/doctor/${formattedName}`);
   };
 
@@ -163,46 +167,48 @@ const SpecialtyDetails = () => {
     {
       "@context": "https://schema.org",
       "@type": "MedicalSpecialty",
-      "name": specTitle,
-      "description": specialties?.shortDescription || `${specTitle} department at Agastya Hospitals, LB Nagar, Hyderabad. Expert care, advanced procedures, and dedicated specialists.`,
-      "url": `https://agastyahospitals.com/specialty/${specialityName}`,
-      "provider": {
+      name: specTitle,
+      description:
+        specialties?.shortDescription ||
+        `${specTitle} department at Agastya Hospitals, LB Nagar, Hyderabad. Expert care, advanced procedures, and dedicated specialists.`,
+      url: `https://agastyahospitals.com/specialty/${specialityName}`,
+      provider: {
         "@type": "Hospital",
-        "name": "Agastya Hospitals",
-        "url": "https://agastyahospitals.com",
-        "address": {
+        name: "Agastya Hospitals",
+        url: "https://agastyahospitals.com",
+        address: {
           "@type": "PostalAddress",
-          "streetAddress": "LB Nagar",
-          "addressLocality": "Hyderabad",
-          "addressRegion": "Telangana",
-          "addressCountry": "IN"
-        }
-      }
+          streetAddress: "LB Nagar",
+          addressLocality: "Hyderabad",
+          addressRegion: "Telangana",
+          addressCountry: "IN",
+        },
+      },
     },
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      "itemListElement": [
+      itemListElement: [
         {
           "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://agastyahospitals.com"
+          position: 1,
+          name: "Home",
+          item: "https://agastyahospitals.com",
         },
         {
           "@type": "ListItem",
-          "position": 2,
-          "name": "Specialties",
-          "item": "https://agastyahospitals.com/specialties"
+          position: 2,
+          name: "Specialties",
+          item: "https://agastyahospitals.com/specialties",
         },
         {
           "@type": "ListItem",
-          "position": 3,
-          "name": specTitle,
-          "item": `https://agastyahospitals.com/specialty/${specialityName}`
-        }
-      ]
-    }
+          position: 3,
+          name: specTitle,
+          item: `https://agastyahospitals.com/specialty/${specialityName}`,
+        },
+      ],
+    },
   ];
 
   // Truncate HTML to maxChars visible characters, preserving tag structure
@@ -296,12 +302,14 @@ const SpecialtyDetails = () => {
     );
   }, [specialties?.pageDescription, isDescExpanded]);
 
-
   return (
     <div className="container">
       <SEO
         title={`${formatSpecialtyTitle()} - Best ${formatSpecialtyTitle()} Hospital in LB Nagar, Hyderabad`}
-        description={specialties?.shortDescription || `Expert ${formatSpecialtyTitle()} care at Agastya Hospitals, LB Nagar, Hyderabad. Experienced specialists, advanced diagnostics, and personalized treatment plans.`}
+        description={
+          specialties?.shortDescription ||
+          `Expert ${formatSpecialtyTitle()} care at Agastya Hospitals, LB Nagar, Hyderabad. Experienced specialists, advanced diagnostics, and personalized treatment plans.`
+        }
         canonical={`/specialty/${specialityName}`}
         jsonLd={specialtyJsonLd}
       />
@@ -335,7 +343,9 @@ const SpecialtyDetails = () => {
                 onClick={(e) => {
                   if (e.target?.classList?.contains("read-more-trigger")) {
                     setIsDescExpanded(true);
-                  } else if (e.target?.classList?.contains("read-less-trigger")) {
+                  } else if (
+                    e.target?.classList?.contains("read-less-trigger")
+                  ) {
                     setIsDescExpanded(false);
                   }
                 }}
@@ -388,19 +398,9 @@ const SpecialtyDetails = () => {
                                 <span className="label">Consultation:</span>{" "}
                                 <span className="information text-ellipsis-one">
                                   {doctor.opTimings &&
-                                    doctor.opTimings.length > 0
+                                  doctor.opTimings.length > 0
                                     ? doctor.opTimings.join(", ")
                                     : "Not Available"}
-                                </span>
-                              </li>
-                              <li>
-                                <span className="label">Expertise:</span>{" "}
-                                <span className="information text-ellipsis-one">
-                                  <p
-                                    dangerouslySetInnerHTML={{
-                                      __html: doctor.experienceDescription,
-                                    }}
-                                  ></p>
                                 </span>
                               </li>
                             </ul>
@@ -419,7 +419,7 @@ const SpecialtyDetails = () => {
                           className="ctabtn bookappointment"
                           onClick={() => {
                             dispatch(
-                              setBreadcrumb(["Home", "Book Appointment"])
+                              setBreadcrumb(["Home", "Book Appointment"]),
                             );
                             navigate("/book-appointment");
                           }}
