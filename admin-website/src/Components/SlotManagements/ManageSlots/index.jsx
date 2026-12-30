@@ -145,7 +145,7 @@ function ManageSlots(params) {
 
       if (candidate) {
         setNoSlotsMessage("");
-        setSlotIdForDoctor(candidate.slotID || candidate._id || null);
+        setSlotIdForDoctor(candidate.slotID || null);
         const { morning, evening } = extractSlotsForDate(candidate.schedule, date);
         setFormData((prev) => ({
           ...prev,
@@ -190,18 +190,30 @@ function ManageSlots(params) {
 
     try {
       setLoading(true);
+      setAlertMessage({ show: false, type: "", message: "" });
       const url = slotIdForDoctor
         ? `${SLOTS_API}?slotID=${slotIdForDoctor}`
         : `${SLOTS_API}?doctorID=${doctorId}`;
-      const res = await fetchDataPut(url, payload);
-      console.log("Update response", res);
+      const res = await fetchDataPut(url, { ...payload, doctorID: doctorId });
+      if (res?.slot?.slotID) {
+        setSlotIdForDoctor(res.slot.slotID);
+      }
+      setNoSlotsMessage("");
       setAlertMessage({
-          show: true,
-          type: "success",
-          message: "Slots updated successfully!"
+        show: true,
+        type: "success",
+        message: "Slots updated successfully!",
       });
     } catch (err) {
       console.error("Failed to update slots", err);
+      setAlertMessage({
+        show: true,
+        type: "danger",
+        message:
+          err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Failed to update slots. Please try again.",
+      });
     } finally {
       setLoading(false);
     }

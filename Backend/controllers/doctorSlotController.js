@@ -10,7 +10,7 @@ const generateTimeSlots = (start, end, interval) => {
   let [eh, em] = end.split(':').map(Number);
   let current = new Date(0, 0, 0, sh, sm);
   const endTime = new Date(0, 0, 0, eh, em);
-  while (current < endTime) {
+  while (current <= endTime) {
     slots.push(
       `${String(current.getHours()).padStart(2, '0')}:${String(
         current.getMinutes()
@@ -314,15 +314,32 @@ exports.addSlots = async (req, res) => {
 // ------------------ PUT ------------------
 exports.updateSlot = async (req, res) => {
   try {
-    const slotID = req.body.slotID || Number(req.query.slotID);
-    if (!slotID || isNaN(slotID))
-      return res.status(400).json({ error: 'Valid slotID required' });
+    const slotID = Number(req.body.slotID || req.query.slotID);
+    const doctorID = Number(req.body.doctorID || req.query.doctorID);
+    const hasSlotID = Number.isFinite(slotID) && slotID > 0;
+    const hasDoctorID = Number.isFinite(doctorID) && doctorID > 0;
+    if (!hasSlotID && !hasDoctorID)
+      return res.status(400).json({ error: 'Valid slotID or doctorID required' });
     const { fromDate, toDate, morningSlot, eveningSlot, timeSlotInterval } = req.body;
     if (!(fromDate && toDate))
       return res.status(400).json({ error: 'fromDate/toDate required' });
 
-    const slot = await DoctorSlot.findOne({ slotID });
-    if (!slot) return res.status(404).json({ message: 'Slot not found' });
+    let slot = hasSlotID
+      ? await DoctorSlot.findOne({ slotID })
+      : await DoctorSlot.findOne({ doctorID });
+    if (!slot) {
+      if (hasDoctorID) {
+        slot = new DoctorSlot({
+          slotID: await getNextSequence('slotID'),
+          doctorID,
+          schedule: [],
+          timeSlotInterval: timeSlotInterval || 30,
+          isActive: true,
+        });
+      } else {
+        return res.status(404).json({ message: 'Slot not found' });
+      }
+    }
 
     const start = normalizeDate(fromDate),
       end = normalizeDate(toDate);
