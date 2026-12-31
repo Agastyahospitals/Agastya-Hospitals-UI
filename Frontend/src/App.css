@@ -2626,7 +2626,7 @@ h1.main-title-center::after,
 }
 
 .appointment-sidebar {
-  margin: 30px;
+  margin: 30px 0;
   background: linear-gradient(180deg,
       rgba(234, 243, 255, 1),
       rgba(238, 237, 255, 1));
@@ -2636,7 +2636,7 @@ h1.main-title-center::after,
   display: inline-block;
   /*   border:1px solid #333; */
   border-radius: 25px;
-  padding-bottom: 25px;
+  padding-bottom: 15px;
   padding-top: 15px;
 }
 
@@ -2669,7 +2669,7 @@ h1.main-title-center::after,
 }
 
 .sidebar-section ul.sep {
-  padding-bottom: 25px;
+  padding-bottom: 15px;
   /* border-bottom: 1px solid #d4d4d4; */
 }
 .sidebar-section img {
@@ -3531,7 +3531,7 @@ footer {
 .doctor-hero-badge {
   display: inline-block;
   background-color: #fde3e8;
-  color: #d92652;
+  color: #cd1e29;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -3619,7 +3619,7 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #ed2553;
+  background-color: #cd1e29;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -3655,7 +3655,7 @@ footer {
 }
 
 .doctor-hero-call-btn:hover {
-  border-color: #ed2553;
+  border-color: #cd1e29;
   color: #0c294a;
   background-color: #fff8fa;
   transform: translateY(-1px);
@@ -3882,7 +3882,7 @@ footer {
 .doctor-booking-submit-btn {
   width: 100%;
   margin-top: 4px;
-  background-color: #ed2553;
+  background-color: #cd1e29;
   color: #ffffff;
   font-size: 14.5px;
   font-weight: 700;
@@ -4025,7 +4025,7 @@ footer {
   background: none;
   border: none;
   padding: 0;
-  color: #ed2553;
+  color: #cd1e29;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
@@ -4033,7 +4033,7 @@ footer {
 }
 
 .doctor-about-readmore:hover {
-  color: #c91844;
+  color: #cd1e29;
   transform: translateX(2px);
 }
 
@@ -4131,6 +4131,24 @@ footer {
   text-decoration: underline;
 }
 
+.doctor-treatments-link {
+  padding:10px;
+}
+
+/* Desktop: 2 columns, so color every second ROW */
+@media (min-width: 768px) {
+  .doctor-treatments-link:nth-child(4n + 3),
+  .doctor-treatments-link:nth-child(4n + 4) {
+    background-color: #f4f7fb; /* light pink */
+  }
+}
+
+/* Mobile: 1 column, so color every second item */
+@media (max-width: 767px) {
+  .doctor-treatments-link:nth-child(even) {
+    background-color: #fdf5f6;
+  }
+}
 
 .doctor-treatments-link span {
   font-size: 16px !important;

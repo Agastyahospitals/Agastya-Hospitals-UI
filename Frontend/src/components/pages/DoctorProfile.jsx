@@ -2395,9 +2395,17 @@ const DoctorProfile = () => {
                             >
                               {treatment.name}
                             </span>
-                            {treatment.showLinkOnUI && (
+                            {/* {treatment.showLinkOnUI && (
                               <FiArrowUpRight className="text-[#cd1e29] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                            )}
+                            )} */}
+
+                            <FiArrowUpRight
+                            className={`text-[#cd1e29] text-[15px] shrink-0 ${
+                              treatment.showLinkOnUI && treatment.slug
+                                ? "transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                : ""
+                            }`}
+                          />
                           </>
                         );
                         if (treatment.showLinkOnUI && treatment.slug) {
