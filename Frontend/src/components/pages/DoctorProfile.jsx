@@ -2103,11 +2103,11 @@ const DoctorProfile = () => {
                             <div
                               className={`flex-1 relative grid gap-y-8 gap-x-4 ${
                                 displaySteps.length === 1
-                                  ? "grid-cols-1 max-w-xs mx-auto"
+                                  ? "grid-cols-1 max-w-xs mx-l"
                                   : displaySteps.length === 2
-                                    ? "grid-cols-2 md:grid-cols-2 max-w-2xl mx-auto"
+                                    ? "grid-cols-2 md:grid-cols-2 max-w-2xl mx-l"
                                     : displaySteps.length === 3
-                                      ? "grid-cols-2 md:grid-cols-3 max-w-4xl mx-auto"
+                                      ? "grid-cols-2 md:grid-cols-3 max-w-4xl mx-l"
                                       : "grid-cols-2 md:grid-cols-4"
                               }`}
                             >
@@ -2367,7 +2367,7 @@ const DoctorProfile = () => {
                         {visibleMemberships.map((item, idx) => (
                           <div
                             key={`${item.code}-${idx}`}
-                            className={`relative min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${
+                            className={`relative membership-card min-h-[268px] flex-col items-center justify-center px-8 pt-6 pb-12 text-center transition-transform duration-200 hover:-translate-y-1 ${
                               !hasMoreMemberships || idx === 0
                                 ? "flex"
                                 : "hidden md:flex"
@@ -2563,9 +2563,16 @@ const DoctorProfile = () => {
                             >
                               {treatment.name}
                             </span>
-                            {treatment.showLinkOnUI && (
+                            {/* {treatment.showLinkOnUI && (
                               <FiArrowUpRight className="text-[#cd1e29] text-[15px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                            )}
+                            )} */}
+                         <FiArrowUpRight
+                            className={`text-[#cd1e29] text-[15px] shrink-0 ${
+                              treatment.showLinkOnUI && treatment.slug
+                                ? "transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                : ""
+                            }`}
+                          />
                           </>
                         );
                         if (treatment.showLinkOnUI && treatment.slug) {
