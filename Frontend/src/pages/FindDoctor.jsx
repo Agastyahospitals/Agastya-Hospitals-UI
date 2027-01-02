@@ -165,7 +165,7 @@ const FindDoctor = () => {
                           src={doctor.profilePicture}
                           className="img-fluid rounded-3"
                           alt="Doctor"
-                          style={{ height: "14rem" }}
+                          
                         />
                       </div>
                       <div className="col-lg-8 col-md-8 col-sm-12 col-xs-12">

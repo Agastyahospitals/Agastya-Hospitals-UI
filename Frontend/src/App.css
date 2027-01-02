@@ -346,6 +346,11 @@ select.form-select {
   transition: box-shadow 0.2s;
 }
 
+
+ .doctor-card img {
+  max-height: 190px;
+ }
+
 .card.doctor-card:hover {
   box-shadow: 0 4px 24px rgba(44, 62, 80, 0.12);
 }
@@ -748,6 +753,13 @@ select.form-select {
   border-radius: 50px;
 }
 
+.SchemesBG {
+  background-color: #ceddf0;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 20px;
+}
+
 .specialty-card-home {
   border-radius: 25px;
   height: auto;
@@ -1137,7 +1149,7 @@ h1.main-title-center::after,
 .main-title-center::after {
   content: "—";
   position: absolute;
-  bottom: -40px;
+  bottom: -20px;
   left: 0;
   right: 30%;
   width: 39px;
@@ -1151,7 +1163,9 @@ h1.main-title-center::after,
 
 h1.main-title-center::after,
 .main-title-center::after {
-  left: 50%;
+   left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
 }
 
 .specialty-tabpill {
@@ -4178,4 +4192,537 @@ footer {
 
 .membership-card {
   max-width: 250px;
+}
+
+
+.insurance-schemes {
+  font-family: inherit;
+}
+
+.scheme-card {
+  border: 1px solid #e5e9ef;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(20, 48, 80, 0.04);
+}
+
+.scheme-header {
+  background: #eaf3fc;
+  color: #000000;
+  font-size: 22px;
+  font-weight: 600;
+  padding: 13px 18px;
+  text-align: left;
+  border-bottom: 1px solid #e5e9ef;
+}
+
+.scheme-body {
+  padding: 14px 18px;
+}
+
+.scheme-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scheme-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  min-height: 39px;
+  padding: 8px 14px;
+  border: 1px solid #e1e5eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #000000;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.scheme-item:hover {
+  background: #edf5ff;
+  border-color: #2456a6;
+  color: #2456a6;
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+  .scheme-header {
+    font-size: 14px;
+  }
+
+  .scheme-items {
+    gap: 8px;
+  }
+
+  .scheme-item {
+    min-width: 80px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 575px) {
+  .insurance-schemes {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .scheme-header {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .scheme-body {
+    padding: 12px;
+  }
+
+  .scheme-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .scheme-item {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+}
+
+.InsurancePartners {
+  padding: 10px 0;
+}
+
+.InsurancePartners img {
+  margin:10px;
+}
+.InsurancePartners-Home {
+  background: #f9f9f9;
+  padding: 40px 10px;
+}
+
+.InsuranceHowitWorks {
+  /* background-color: #eaf3fc;
+  border-radius: 10px;
+  padding: 10px; */
+}
+
+.InsuranceHowitWorks li {
+  list-style-type: number;
+  padding-bottom:10px;
+  margin-left: 30px;
+}
+
+
+
+
+
+.insurance-partners-page {
+  width: 100%;
+  color: #333;
+}
+
+/* Insurance partner logo grid */
+.insurance-logo-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom:80px;
+}
+
+.insurance-logo-card {
+  min-height: 125px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #e8edf2;
+  border-radius: 8px;
+  transition: border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.insurance-logo-card img {
+  display: block;
+  width: 100%;
+  max-width: 180px;
+  max-height: 65px;
+  height: auto;
+  object-fit: contain;
+}
+
+.insurance-logo-card:hover {
+  border-color: #254eaa;
+  box-shadow: 0 5px 18px rgba(25, 65, 110, 0.08);
+}
+
+/* Government schemes */
+.scheme-card {
+  background: #fff;
+  border: 1px solid #e5e9ef;
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(20, 48, 80, 0.04);
+}
+
+.scheme-header {
+  background: #eaf3fc;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e5e9ef;
+}
+
+.scheme-header h5 {
+  margin: 0;
+  color: #18365e;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.scheme-body {
+  padding: 16px 18px;
+}
+
+.scheme-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scheme-item {
+  min-width: 90px;
+  min-height: 39px;
+  padding: 9px 14px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 7px;
+  color: #252b35;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Cashless process */
+.insurance-how-it-works ol {
+  padding-left: 22px;
+  margin-top: 20px;
+}
+
+.insurance-how-it-works li {
+  padding-left: 5px;
+  margin-bottom: 14px;
+  line-height: 1.7;
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+  .insurance-logo-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .insurance-logo-card {
+    min-height: 110px;
+    padding: 15px;
+  }
+
+  .insurance-logo-card img {
+    max-height: 58px;
+  }
+}
+
+/* Small tablet */
+@media (max-width: 767px) {
+  .insurance-logo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .insurance-logo-card {
+    min-height: 100px;
+    padding: 12px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .insurance-logo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .insurance-logo-card {
+    min-height: 90px;
+    padding: 12px;
+  }
+
+  .insurance-logo-card img {
+    max-height: 50px;
+  }
+
+  .scheme-body {
+    padding: 12px;
+  }
+
+  .scheme-header {
+    padding: 12px 14px;
+  }
+
+  .scheme-items {
+    gap: 8px;
+  }
+}
+
+
+
+
+.insurance-info-cards {
+  width: 100%;
+}
+
+.insurance-info-card {
+  background: #eaf3fc;
+  border: 1px solid #dce9f6;
+  border-radius: 10px;
+  padding: 28px 30px;
+  height: 100%;
+}
+
+.insurance-info-card h3 {
+  color: #022b50;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+.insurance-info-card p {
+  color: #000000;
+  font-size: 16px;
+  line-height: 1.2;
+  margin-bottom: 14px;
+}
+
+.insurance-info-card ul {
+  padding-left: 20px;
+  margin: 12px 0 0;
+}
+
+.insurance-info-card ul li {
+  color: #333333;
+  font-size: 16px;
+  line-height: 1.2;
+  margin-bottom: 7px;
+  list-style-type: disc;
+}
+
+@media (max-width: 767px) {
+  .insurance-info-card {
+    padding: 22px 20px;
+  }
+
+  .insurance-info-card h3 {
+    font-size: 19px;
+  }
+}
+
+
+
+
+.insurance-contact-section {
+  margin: 35px 0 15px;
+}
+
+/* Main contact panel */
+.insurance-contact-main {
+  background: #123d73;
+  padding: 42px 40px;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Left content */
+.insurance-contact-eyebrow {
+  display: inline-block;
+  color: #a9d5ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 16px;
+}
+
+.insurance-contact-main h2 {
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 18px;
+  max-width: 520px;
+}
+
+.insurance-contact-main h2 span {
+  color: #a9d5ff;
+  display: block;
+}
+
+.insurance-contact-description {
+  color: #e1eaf5;
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 520px;
+  margin-bottom: 25px;
+}
+
+/* CTA */
+.insurance-contact-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 20px;
+  background: #fff;
+  color: #123d73;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.insurance-contact-cta:hover {
+  background: #eaf3fc;
+  color: #123d73;
+  transform: translateY(-2px);
+}
+
+.insurance-contact-cta span {
+  font-size: 19px;
+  line-height: 1;
+}
+
+/* Right contact details */
+.insurance-contact-details {
+  background: #fff;
+  border-radius: 9px;
+  padding: 27px 25px;
+  height: 100%;
+}
+
+.insurance-contact-details h3 {
+  color: #18365e;
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.insurance-contact-address {
+  color: #5c6673;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 15px;
+}
+
+.insurance-contact-divider {
+  height: 1px;
+  background: #e5eaf0;
+  margin: 18px 0;
+}
+
+.insurance-contact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 18px;
+}
+
+.insurance-contact-item:last-child {
+  margin-bottom: 0;
+}
+
+.insurance-contact-item span {
+  color: #7a8795;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.insurance-contact-item a {
+  color: #183f78;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  width: fit-content;
+}
+
+.insurance-contact-item a:hover {
+  color: #2676c9;
+}
+
+/* Disclaimer */
+.insurance-contact-footer {
+  background: #eaf3fc;
+  border: 1px solid #dce9f6;
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin-top: 15px;
+}
+
+.insurance-contact-footer h5 {
+  color: #18365e;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.insurance-contact-footer p {
+  color: #536171;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* Tablet and mobile */
+@media (max-width: 767px) {
+  .insurance-contact-main {
+    padding: 28px 20px;
+  }
+
+  .insurance-contact-main h2 {
+    font-size: 26px;
+  }
+
+  .insurance-contact-details {
+    padding: 22px 18px;
+  }
+
+  .insurance-contact-footer {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .insurance-contact-main h2 {
+    font-size: 23px;
+  }
+
+  .insurance-contact-description {
+    font-size: 14px;
+  }
+
+  .insurance-contact-cta {
+    width: 100%;
+    justify-content: center;
+  }
 }

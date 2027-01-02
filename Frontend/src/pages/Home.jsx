@@ -8,6 +8,7 @@ import HealthPackagesSection from '../components/HealthPackagesSection'
 import BlogSection from '../components/BlogSection'
 import FAQSection from '../components/FAQSection'
 import SEO from '../components/SEO'
+import InsurancePartnersSection from '../components/InsurancePartnersSection'
 
 const hospitalJsonLd = {
   "@context": "https://schema.org",
@@ -130,6 +131,7 @@ const Home = () => {
       <OutstandingCareSection />
       {/* <TestimonialsSection /> */}
       <DoctorsSection />
+      <InsurancePartnersSection />
       <HealthPackagesSection />
       <BlogSection />
       <FAQSection />

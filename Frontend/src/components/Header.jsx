@@ -102,10 +102,11 @@ const Header = () => {
     { path: "/specialties", label: "Specialties" },
     // { path: "/treatments", label: "Treatments" },
     { path: "/find-doctor", label: "Find a Doctor" },
-    { path: "/international-patient", label: "International Patient" },
-    { path: "/blog", label: "Blog" },
+    { path: "/international-patient", label: "International Patients" },
     { path: "/health-packages", label: "Health Packages" },
-    { path: "/careers", label: "Careers" },
+    { path: "/blog", label: "Blog" },
+    { path: "/contact-us", label: "Contact Us" },
+    //{ path: "/careers", label: "Careers" },
   ];
 
   const nonHeaderPaths = [
@@ -120,6 +121,7 @@ const Header = () => {
     { path: "/medical-reports", label: "Medical Reports" },
     { path: `/doctor/`, label: "Doctor Profile" },
     { path: "/leadership-team", label: "Leadership Team" },
+    { path: "/insurance-partners", label: "Insurance Partners" },
     { path: "/achievements", label: "Achievements" },
     { path: "/awards-recognition", label: "Awards & Recognition" },
     { path: "/gallery", label: "Gallery" },

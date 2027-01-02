@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 import { fetchDoctors } from "../../slices/doctorsSlice";
-import axios from "axios";
+import axios from "axios"; 
 import {
   APPOINTMENTS_API,
   PATIENT_VERIFY_API,
@@ -788,21 +788,23 @@ const BookAppointment = () => {
            <div className="row">
                   <div className="col-lg-4">
                     <div className="sidebar-section sep">
-                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525255/agastya/phone-call.png" width={"60px"} />
+                    
+                      <img src="/images/agastya-helpline.png" alt="Agastya Helpline"  width="120" />
                     <h5 className="title">
                       If you need any assistance in booking an appointment, please
                       call our 24/7 Helpline Number
                     </h5>
                     <ul className="sep">
-                      <li>040 - 65 108 108</li>
-                      <li>+91 9459 108 108</li>
+                      <li><a href="tel:04065108108">040 65 108 108</a></li>
+                  <li>   <a href="tel:9459108108">+91 9459 108 108</a></li>
                     </ul>
                   </div>
                   </div>
 
                   <div className="col-lg-4">
                     <div className="sidebar-section">
-                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525257/agastya/map.png" width={"60px"} />
+                      
+                     <a href="https://maps.app.goo.gl/SdLVBpmTThWkM9w89" target="_blank" > <img src="/images/agastyahospital-directions.png" alt="Agastya Hospital Directions"  width="120" /></a>
                 <h5 className="title">
                   Visit our hospital for a expert second opinion
                 </h5>
@@ -821,13 +823,17 @@ const BookAppointment = () => {
 
                   <div className="col-lg-4">
                      <div className="sidebar-section">
-                      <img src="https://res.cloudinary.com/sdk28cdn/image/upload/v1797525256/agastya/ambulance.png" width={"60px"} />
+                      
+                      <img src="/images/agastya-ambulance-service.png" alt="Book an Ambulance"  width="120" />
                 <h5 className="title">
                   Book an ambulance in case of an emergency
                 </h5>
                 <ul>
-                  <li>040 - 65 108 108</li>
-                  <li>+91 9459 108 108</li>
+                  <li><a href="tel:04065108108">040 65 108 108</a></li>
+                  <li>   <a href="tel:9459108108">+91 9459 108 108</a></li>
+
+                
+            
                 </ul>
               </div>
                   </div>

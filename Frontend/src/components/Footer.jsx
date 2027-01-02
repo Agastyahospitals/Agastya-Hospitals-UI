@@ -11,6 +11,8 @@ const quickLinks = [
   { label: "Careers", path: "/careers" },
   { label: "Blogs", path: "/blog" },
   { label: "Contact Us", path: "/contact-us" },
+  { label: "Careers", path: "/careers" },
+  { label: "Insurance Partners", path: "/insurance-partners" },
   { label: "Privacy Policy", path: "/privacy-policy" },
   { label: "Terms & Conditions", path: "/terms-and-conditions" },
 ];
@@ -192,7 +194,7 @@ const Footer = () => {
       </div>
 
       <div className="footer-copy">
-        Copyright © 2026 Agastya Hospitals (SRI LAKSHMI NARASIMHA HEALTH CARE PVT. LTD.). All Rights Reserved.
+        Copyright &copy; {new Date().getFullYear()} Agastya Hospitals (SRI LAKSHMI NARASIMHA HEALTH CARE PVT. LTD.). All Rights Reserved.
       </div>
     </footer>
   );

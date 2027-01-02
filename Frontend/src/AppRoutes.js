@@ -18,6 +18,7 @@ import HealthPackages from "./pages/HealthPackages";
 import Home from "./pages/Home";
 import InternationalPatient from "./pages/InternationalPatient";
 import Leadership from "./pages/Leadership";
+import InsurancePartners from "./pages/InsurancePartners";
 import MedicalReports from "./pages/MedicalReports";
 import Patient from "./pages/Patient";
 import Specialties from "./pages/Specialties";
@@ -46,6 +47,7 @@ export const routes = [
   { path: "/doctor/:doctor", component: DoctorProfile },
   { path: "/doctors/:doctor", component: DoctorProfile },
   { path: "/leadership-team", component: Leadership },
+  { path: "/insurance-partners", component: InsurancePartners },
   { path: "/achievements", component: Achievements },
   { path: "/awards-recognition", component: AwardsAndRecongnition },
   { path: "/international-patient", component: InternationalPatient },
