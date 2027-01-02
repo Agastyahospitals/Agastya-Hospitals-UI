@@ -30,6 +30,7 @@ const STATIC_ROUTES = [
   { path: "/contact-us", priority: "0.6", changefreq: "monthly" },
   { path: "/free-second-opinion", priority: "0.7", changefreq: "monthly" },
   { path: "/leadership-team", priority: "0.5", changefreq: "monthly" },
+  { path: "/insurance-partners", priority: "0.7", changefreq: "monthly" },
   { path: "/achievements", priority: "0.5", changefreq: "monthly" },
   { path: "/awards-recognition", priority: "0.5", changefreq: "monthly" },
   { path: "/international-patient", priority: "0.6", changefreq: "monthly" },

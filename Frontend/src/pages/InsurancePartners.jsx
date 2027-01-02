@@ -4,7 +4,7 @@ const InsurancePartnersJsonLd = {
 "@context": "https://schema.org",
 "@type": "MedicalOrganization",
 "name": "Cashless Hospital in LB Nagar, Hyderabad - Agastya Hospitals",
-"url": "https://agastyahospitals.com/insurance-partners/",
+"url": "https://agastyahospitals.com/insurance-partners",
 "description": "Looking for cashless treatment in LB Nagar? Agastya Hospitals offers insurance assistance and empanelment support for eligible patients. Contact us today.",
 };
 
@@ -37,9 +37,9 @@ const InsurancePartners = () => {
 return (
 <div>
 	<SEO
-	title="Cashless Hospital in LB Nagar, Hyderabad | Agastya Hospitals"
+	title="Cashless Hospital in LB Nagar, Hyderabad"
 	description="Looking for cashless treatment in LB Nagar? Agastya Hospitals offers insurance assistance and empanelment support for eligible patients. Contact us today."
-	canonical="/leadership-team"
+	canonical="/insurance-partners"
 	jsonLd={InsurancePartnersJsonLd}
 	/>
 	<div className="container py-5">

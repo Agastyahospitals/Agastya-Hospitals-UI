@@ -4308,6 +4308,10 @@ footer {
   padding: 40px 10px;
 }
 
+.InsurancePartners-Home .insurance-logo-grid {
+  margin-bottom: 0;
+}
+
 .InsuranceHowitWorks {
   /* background-color: #eaf3fc;
   border-radius: 10px;

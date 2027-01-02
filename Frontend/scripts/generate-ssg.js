@@ -170,6 +170,7 @@ export async function runSSG() {
     { path: "/free-second-opinion", trail: ["Home", "Get Expert Second Opinion"], title: "" },
     { path: "/medical-reports", trail: ["Home", "Medical Reports"], title: "" },
     { path: "/leadership-team", trail: ["Home", "Leadership Team"], title: "" },
+    { path: "/insurance-partners", trail: ["Home", "Insurance Partners"], title: "" },
     { path: "/achievements", trail: ["Home", "Achievements"], title: "" },
     { path: "/awards-recognition", trail: ["Home", "Awards & Recognition"], title: "" },
     { path: "/international-patient", trail: ["Home", "International Patient"], title: "" },

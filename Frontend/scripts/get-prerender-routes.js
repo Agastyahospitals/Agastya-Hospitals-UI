@@ -29,6 +29,7 @@ export const STATIC_ROUTES = [
   "/free-second-opinion",
   "/medical-reports",
   "/leadership-team",
+  "/insurance-partners",
   "/achievements",
   "/awards-recognition",
   "/international-patient",
